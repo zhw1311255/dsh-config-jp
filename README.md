@@ -475,5 +475,6 @@ scripts/
   bootstrap.ps1        Windows：装包 + 恢复配置 + 校验（对应 bootstrap.sh）
   start.ps1            Windows：加载 .env 启动 DSH + 可选远程隧道
   purge.ps1            Windows：purge 专项（对应 purge.sh）
+  restart.sh           Linux：一键重启（正确顺序 + 自动同步 trustedHosts + 打印 URL）
 .gitignore              硬拦密钥/tgz/log
 ```
