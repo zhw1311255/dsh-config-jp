@@ -1,0 +1,11 @@
+{
+  "verbose": true,
+  "refusalRetry": true,
+  "refusalMax": 2,
+  "refusalSeed": false,
+  "refusalDecompose": true,
+  "askPolicy": "off",
+  "emptyResponseGuard": true,
+  "autoRetry": false,
+  "autoContinue": false
+}

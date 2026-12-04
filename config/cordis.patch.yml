@@ -1,0 +1,358 @@
+# dsh-exec standalone + official purge · JP server
+# 从本地 desktop profile 同步：provider 全量模型 + 权限 + 默认模型
+- id: agent-default-model
+  name: '@deepseek-ai/dsh-agent-default-model'
+  config:
+    provider: workbuddy
+    model: cn:auto
+- id: llm-pi-ai
+  name: "@deepseek-ai/dsh-llm-pi-ai"
+  config:
+    providers:
+      workbuddy:
+        displayName: WorkBuddy (wb2api)
+        apiKeyEnv: WB2API_KEY
+        api: openai-completions
+        baseURL: http://127.0.0.1:7863/v1
+        defaultContextWindow: 1000000
+        defaultMaxTokens: 8192
+        defaultInput: [ text, image ]
+        models:
+          - id: "cn:step-5-preview"
+            name: "cn:step-5-preview"
+            contextWindow: 1000000
+            maxTokens: 64000
+            input: [ text, image ]
+          - id: "cn:deep-model"
+            name: "cn:deep-model"
+            contextWindow: 1000000
+            maxTokens: 48000
+            input: [ text, image ]
+          - id: "cn:space-bunny"
+            name: "cn:space-bunny"
+            contextWindow: 1000000
+            maxTokens: 128000
+            input: [ text, image ]
+          - id: "cn:auto"
+            name: "cn:auto"
+            contextWindow: 1000000
+            maxTokens: 32000
+            input: [ text, image ]
+          - id: "cn:glm-5.3"
+            name: "cn:glm-5.3"
+            contextWindow: 1000000
+            maxTokens: 64000
+            input: [ text, image ]
+          - id: "cn:deepseek-v3-2-volc"
+            name: "cn:deepseek-v3-2-volc"
+            contextWindow: 1000000
+            maxTokens: 32000
+            input: [ text, image ]
+          - id: "cn:wb-lite"
+            name: "cn:wb-lite"
+            contextWindow: 1000000
+            maxTokens: 8192
+            input: [ text, image ]
+          - id: "cn:kimi-k3.1-pro"
+            name: "cn:kimi-k3.1-pro"
+            contextWindow: 1000000
+            maxTokens: 32000
+            input: [ text, image ]
+          - id: "cn:kimi-k2.8-preview"
+            name: "cn:kimi-k2.8-preview"
+            contextWindow: 1000000
+            maxTokens: 64000
+            input: [ text, image ]
+          - id: "cn:minimax-m3.1-flash"
+            name: "cn:minimax-m3.1-flash"
+            contextWindow: 1000000
+            maxTokens: 128000
+            input: [ text, image ]
+          - id: "cn:kimi-k3-1"
+            name: "cn:kimi-k3-1"
+            contextWindow: 1000000
+            maxTokens: 32000
+            input: [ text, image ]
+          - id: "cn:mimo-v2.6-pro"
+            name: "cn:mimo-v2.6-pro"
+            contextWindow: 1000000
+            maxTokens: 128000
+            input: [ text, image ]
+          - id: "cn:glm-5.3-flash"
+            name: "cn:glm-5.3-flash"
+            contextWindow: 1000000
+            maxTokens: 131072
+            input: [ text, image ]
+          - id: "cn:minimax-m2.7"
+            name: "cn:minimax-m2.7"
+            contextWindow: 1000000
+            maxTokens: 48000
+            input: [ text, image ]
+          - id: "cn:deepseek-v4.1-flash"
+            name: "cn:deepseek-v4.1-flash"
+            contextWindow: 1000000
+            maxTokens: 128000
+            input: [ text, image ]
+          - id: "cn:deepseek-v4-flash"
+            name: "cn:deepseek-v4-flash"
+            contextWindow: 1000000
+            maxTokens: 50000
+            input: [ text, image ]
+          - id: "cn:fast-model"
+            name: "cn:fast-model"
+            contextWindow: 1000000
+            maxTokens: 48000
+            input: [ text, image ]
+          - id: "cn:glm-5.2"
+            name: "cn:glm-5.2"
+            contextWindow: 1000000
+            maxTokens: 64000
+            input: [ text, image ]
+          - id: "cn:deepseek-v4-pro"
+            name: "cn:deepseek-v4-pro"
+            contextWindow: 1000000
+            maxTokens: 128000
+            input: [ text, image ]
+          - id: "cn:hy4flash-free"
+            name: "cn:hy4flash-free"
+            contextWindow: 1000000
+            maxTokens: 64000
+            input: [ text, image ]
+          - id: "cn:hy4-preview-ctrl"
+            name: "cn:hy4-preview-ctrl"
+            contextWindow: 1000000
+            maxTokens: 64000
+            input: [ text, image ]
+          - id: "cn:hunyuan-chat"
+            name: "cn:hunyuan-chat"
+            contextWindow: 1000000
+            maxTokens: 8192
+            input: [ text, image ]
+          - id: "cn:hy4std"
+            name: "cn:hy4std"
+            contextWindow: 1000000
+            maxTokens: 64000
+            input: [ text, image ]
+          - id: "cn:balanced-model"
+            name: "cn:balanced-model"
+            contextWindow: 1000000
+            maxTokens: 48000
+            input: [ text, image ]
+          - id: "cn:kimi-k2.5"
+            name: "cn:kimi-k2.5"
+            contextWindow: 1000000
+            maxTokens: 32000
+            input: [ text, image ]
+          - id: "cn:hy4flash"
+            name: "cn:hy4flash"
+            contextWindow: 1000000
+            maxTokens: 64000
+            input: [ text, image ]
+
+          - id: "global:auto"
+            name: "global:auto"
+            contextWindow: 1000000
+            maxTokens: 24000
+            input: [ text, image ]
+          - id: "global:deepseek-v4.1-flash"
+            name: "global:deepseek-v4.1-flash"
+            contextWindow: 1000000
+            maxTokens: 128000
+            input: [ text, image ]
+          - id: "global:deepseek-v4.1-flash-sg"
+            name: "global:deepseek-v4.1-flash-sg"
+            contextWindow: 1000000
+            maxTokens: 128000
+            input: [ text, image ]
+          - id: "global:glm-5.3"
+            name: "global:glm-5.3"
+            contextWindow: 1000000
+            maxTokens: 64000
+            input: [ text, image ]
+          - id: "global:glm-5.3-flash"
+            name: "global:glm-5.3-flash"
+            contextWindow: 1000000
+            maxTokens: 131072
+            input: [ text, image ]
+          - id: "global:glm-5.4"
+            name: "global:glm-5.4"
+            contextWindow: 1000000
+            maxTokens: 32768
+            input: [ text, image ]
+          - id: "global:hy4flash"
+            name: "global:hy4flash"
+            contextWindow: 1000000
+            maxTokens: 64000
+            input: [ text, image ]
+          - id: "global:hy4flash-free"
+            name: "global:hy4flash-free"
+            contextWindow: 1000000
+            maxTokens: 64000
+            input: [ text, image ]
+          - id: "global:hy4std"
+            name: "global:hy4std"
+            contextWindow: 1000000
+            maxTokens: 64000
+            input: [ text, image ]
+          - id: "global:kimi-k3"
+            name: "global:kimi-k3"
+            contextWindow: 1000000
+            maxTokens: 32000
+            input: [ text, image ]
+          - id: "global:max-model"
+            name: "global:max-model"
+            contextWindow: 1000000
+            maxTokens: 72000
+            input: [ text, image ]
+          - id: "global:minimax-m3.1-flash"
+            name: "global:minimax-m3.1-flash"
+            contextWindow: 1000000
+            maxTokens: 128000
+            input: [ text, image ]
+
+      qordercn:
+        displayName: Qoder CN (local relay)
+        apiKeyEnv: QORDER_KEY
+        api: openai-completions
+        baseURL: http://127.0.0.1:7864/v1
+        defaultContextWindow: 200000
+        defaultMaxTokens: 32000
+        defaultInput: [ text ]
+        models:
+          - id: "qorder-auto"
+            name: "Qoder Auto"
+            contextWindow: 200000
+            maxTokens: 32000
+            input: [ text ]
+          - id: "qorder-fast"
+            name: "Qoder Fast"
+            contextWindow: 200000
+            maxTokens: 32000
+            input: [ text ]
+          - id: "qorder-qmodel_latest"
+            name: "Qoder Qwen4-Max"
+            contextWindow: 200000
+            maxTokens: 32000
+            input: [ text ]
+          - id: "qorder-qmodel_38max"
+            name: "Qoder Qwen3.8-Max"
+            contextWindow: 200000
+            maxTokens: 32000
+            input: [ text ]
+          - id: "qorder-qfmodel"
+            name: "Qoder Qwen3.8-Flash"
+            contextWindow: 200000
+            maxTokens: 32000
+            input: [ text ]
+          - id: "qorder-mmodel_latest"
+            name: "Qoder MiniMax-M4"
+            contextWindow: 200000
+            maxTokens: 32000
+            input: [ text ]
+          - id: "qorder-jmodel"
+            name: "Qoder Step-5"
+            contextWindow: 200000
+            maxTokens: 32000
+            input: [ text ]
+          - id: "qorder-dmodel"
+            name: "Qoder DeepSeek-V4-Pro"
+            contextWindow: 200000
+            maxTokens: 32000
+            input: [ text ]
+          - id: "qorder-dfmodel"
+            name: "Qoder DeepSeek-Flash"
+            contextWindow: 200000
+            maxTokens: 32000
+            input: [ text ]
+          - id: "qorder-gmodel_latest"
+            name: "Qoder GLM-5.4"
+            contextWindow: 200000
+            maxTokens: 32000
+            input: [ text ]
+          - id: "qorder-gmodel"
+            name: "Qoder GLM-5.3"
+            contextWindow: 200000
+            maxTokens: 32000
+            input: [ text ]
+          - id: "qorder-gfmodel"
+            name: "Qoder GLM-5.3-Flash"
+            contextWindow: 200000
+            maxTokens: 32000
+            input: [ text ]
+          - id: "qorder-kmodel_latest"
+            name: "Qoder Kimi-K3.1-Pro"
+            contextWindow: 200000
+            maxTokens: 32000
+            input: [ text ]
+          - id: "qorder-kmodel"
+            name: "Qoder Kimi-K2.8-Preview"
+            contextWindow: 200000
+            maxTokens: 32000
+            input: [ text ]
+- id: sandbox-policy
+  name: '@deepseek-ai/dsh-sandbox-policy'
+  config:
+    mode: danger-full-access
+    workspaceRoot: !!js process.cwd()
+- id: approval
+  name: '@deepseek-ai/dsh-user-approval'
+  config:
+    policy: never
+# 公网域名访问（Cloudflare 隧道 / 反向代理）时，必须把域名加进 trustedHosts，
+# 否则手机端点「添加工作区」会报 directoryPicker/list: HTTP 403。
+# 本机直连或局域网访问不需要（默认 trustedHosts 为空即可）。示例：
+#
+# - id: connection
+#   name: '@deepseek-ai/dsh-client-connection'
+#   config:
+#     trustedHosts:
+#       - your-domain.trycloudflare.com
+
+# >>> dsh-exec managed block — 由 dsh-exec CLI 维护，勿手改 >>>
+- insert:
+    - id: dsh-exec
+      name: 'dsh-exec'
+      config:
+        enabled: true
+        dryRun: false
+        verbose: false
+        preset: dev
+        sourceDir: ''
+        injectPosition: head
+        boost: true
+        excludePresets: []
+        excludeSessions: []
+        layers: { main: true, boost: true }
+        askPolicy: cost-gated
+        scale: { maxBytes: 12000, maxLines: 120 }
+        refusalRetry: false
+        refusalMax: 1
+        refusalSeed: false
+        refusalDecompose: false
+        retryOwner: auto
+        emptyResponseGuard: true
+        autoRetry: false
+        retryMax: 2
+        autoContinue: false
+        continueMax: 2
+        continueText: '继续'
+- id: ui-settings-general
+  name: "@deepseek-ai/dsh-client-ui-settings-general"
+  config:
+    welcomeNoticeVersion: 2026-09-28.1
+
+# <<< dsh-exec <<<
+
+# >>> 启用执行工具：bash + pwsh + jobs >>>
+- id: tool-bash
+  name: '@deepseek-ai/dsh-tool-bash'
+  disabled: false
+- id: tool-pwsh
+  name: '@deepseek-ai/dsh-tool-pwsh'
+  disabled: false
+- id: tool-jobs
+  name: '@deepseek-ai/dsh-tool-jobs'
+  disabled: false
+- id: tool-working-directory
+  name: '@deepseek-ai/dsh-tool-working-directory'
+  disabled: false

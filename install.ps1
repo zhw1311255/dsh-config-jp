@@ -1,0 +1,124 @@
+﻿# 一键部署 dsh-config-jp 到本机（官方 purge + 独立 dsh-exec）
+#
+# 用法:
+#   .\install.ps1                        # 默认 profile=desktop
+#   .\install.ps1 -Profile web           # CLI/Web 用户
+#
+# 做的事：检查依赖 → 下载两个包并校验 SHA256 → dsh plugin add → 恢复配置
+#        → 退役 purge 的 prompt-inject → 打印下一步
+# 不做：不写密钥、不自动 apply 宿主补丁、不启动服务、不重启。
+param(
+  [ValidateSet('desktop','web')][string]$Profile = 'desktop',
+  [string]$DshHome = (Join-Path $env:USERPROFILE '.dsh'),
+  [string]$Tag = 'v1.0.0'
+)
+
+$ErrorActionPreference = 'Stop'
+
+$Repo      = 'zhw1311255/dsh-config-jp'
+$PurgeUrl  = 'https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.7.26/dsh-purge-community-1.7.26.tgz'
+$PurgeSha  = 'a72948e4bec4a8428cc64112bbb82e25c7a6007be06f172d55153284ae9f017d'
+$ExecName  = 'dsh-exec-0.1.2.tgz'
+$ExecSha   = '2cf2ba40e8c64be758009d1b4fd93e0624d9b9982f140f99cf89b74233c9c9d9'
+
+function Say($n, $m)  { Write-Host "`n[$n] $m" -ForegroundColor Cyan }
+function Ok($m)       { Write-Host "      OK  $m" -ForegroundColor Green }
+function Warn($m)     { Write-Host "      WARN  $m" -ForegroundColor Yellow }
+function Die($m)      { Write-Host "`nERROR  $m" -ForegroundColor Red; exit 1 }
+
+$Root = Split-Path -Parent $MyInvocation.MyCommand.Path
+Set-Location $Root
+
+Write-Host 'DSH 一键部署（分离版：官方 purge + 独立 dsh-exec）' -ForegroundColor Cyan
+Write-Host "  DSH_HOME = $DshHome"
+Write-Host "  profile  = $Profile"
+
+Say 0 '前置检查'
+if (-not (Get-Command dsh -ErrorAction SilentlyContinue))  { Die 'dsh 不在 PATH' }
+if (-not (Get-Command pnpm -ErrorAction SilentlyContinue)) { Die 'pnpm 不在 PATH（npm i -g pnpm）' }
+Ok "dsh / pnpm 就绪"
+
+Say 1 '下载两个包'
+$tmp = Join-Path $env:TEMP ("dsh-install-" + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+
+Write-Host '  purge: 官方 GitHub Release'
+$purgeTgz = Join-Path $tmp 'purge.tgz'
+Invoke-WebRequest -Uri $PurgeUrl -OutFile $purgeTgz -UseBasicParsing
+$actual = (Get-FileHash $purgeTgz -Algorithm SHA256).Hash.ToLower()
+if ($actual -ne $PurgeSha) { Die "purge SHA256 不匹配: $actual" }
+Ok 'purge 校验通过'
+
+Write-Host '  dsh-exec: 本仓库 Release（私有仓库需 gh 已登录）'
+$execTgz = Join-Path $tmp $ExecName
+$ghOk = $false
+if (Get-Command gh -ErrorAction SilentlyContinue) {
+  gh auth status *> $null
+  if ($LASTEXITCODE -eq 0) { $ghOk = $true }
+}
+if ($ghOk) {
+  gh release download $Tag --repo $Repo --pattern $ExecName --dir $tmp --clobber *> $null
+  if ($LASTEXITCODE -ne 0) { Die "gh release download 失败（确认 $Repo 的 $Tag 有 $ExecName）" }
+} else {
+  $execUrl = "https://github.com/$Repo/releases/download/$Tag/$ExecName"
+  $headers = @{}
+  if ($env:GITHUB_TOKEN) { $headers['Authorization'] = "Bearer $($env:GITHUB_TOKEN)" }
+  try {
+    Invoke-WebRequest -Uri $execUrl -OutFile $execTgz -UseBasicParsing -Headers $headers
+  } catch {
+    Die 'dsh-exec 下载失败（私有仓库需 gh auth login 或设置 GITHUB_TOKEN）'
+  }
+}
+if (-not (Test-Path $execTgz)) { Die "下载后找不到 $ExecName" }
+$actual = (Get-FileHash $execTgz -Algorithm SHA256).Hash.ToLower()
+if ($actual -ne $ExecSha) { Die "dsh-exec SHA256 不匹配: $actual" }
+Ok 'dsh-exec 校验通过'
+
+Say 2 '安装两个包'
+dsh plugin --profile $Profile add $purgeTgz
+if ($LASTEXITCODE -ne 0) { Die 'purge 安装失败' }
+Ok 'purge 1.7.26'
+dsh plugin --profile $Profile add $execTgz
+if ($LASTEXITCODE -ne 0) { Die 'dsh-exec 安装失败' }
+Ok 'dsh-exec 0.1.2'
+
+Say 3 '恢复配置'
+$profileDir = Join-Path $DshHome "profiles\$Profile"
+New-Item -ItemType Directory -Force -Path $profileDir | Out-Null
+New-Item -ItemType Directory -Force -Path (Join-Path $DshHome 'dsh-exec') | Out-Null
+Copy-Item (Join-Path $Root 'config\cordis.patch.yml') (Join-Path $profileDir 'cordis.patch.yml') -Force
+Copy-Item (Join-Path $Root 'config\package.json')     (Join-Path $profileDir 'package.json') -Force
+Copy-Item (Join-Path $Root 'config\tuning.json')      (Join-Path $DshHome 'dsh-exec\tuning.json') -Force
+Ok 'cordis.patch.yml / package.json / tuning.json 已写入'
+
+Say 4 '退役 purge 的 prompt-inject（避免双份注入）'
+$inj = Join-Path $DshHome 'prompt-inject.md'
+if (Test-Path $inj) {
+  $size = (Get-Item $inj).Length
+  if ($size -gt 200) {
+    $bak = "$inj.bak-$size-$(Get-Date -Format yyyyMMdd-HHmmss)"
+    Copy-Item $inj $bak -Force
+    Set-Content $inj '<!-- prompt content is injected by dsh-exec -->' -Encoding utf8 -NoNewline
+    Ok "已备份 $size B 并写入占位"
+  } else { Write-Host '      已是占位，跳过' }
+} else { Write-Host '      文件不存在，跳过' }
+
+Say 5 '校验配置树'
+$tree = Join-Path $tmp 'tree.yml'
+dsh --profile $Profile --dump-config > $tree 2>$null
+if ($LASTEXITCODE -ne 0) { Die 'dump-config 失败' }
+$content = Get-Content $tree -Raw -Encoding utf8
+if ($content -notmatch '(?m)^- id: dsh-exec$')  { Die 'dsh-exec entry 未生效' }
+if ($content -notmatch '(?m)^- id: dsh-purge$') { Die 'dsh-purge entry 未生效' }
+Ok '两个 entry 已生效'
+
+Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+
+Write-Host "`n部署完成" -ForegroundColor Green
+Write-Host "`n下一步："
+Write-Host "  1) 写密钥到 $DshHome\.env（本脚本不处理）"
+Write-Host '       WB2API_KEY=sk-...'
+Write-Host '       QORDER_KEY=...'
+Write-Host "  2) 重启 DSH"
+Write-Host "  3) 宿主补丁（可选）：.\scripts\purge.ps1 apply $Profile   然后重启"
+Write-Host '  4) 公网域名访问时，把域名加进 cordis.patch.yml 的 trustedHosts（见 README 第五章）'

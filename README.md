@@ -1,0 +1,479 @@
+# dsh-config-jp
+
+DSH 分离版部署的**可复现配置与部署手册**（官方 purge + 独立 dsh-exec）。
+
+不是快照：这份仓库记录的是"从一台干净的 Ubuntu 机器到能用"的完整路径，包含每一步命令、配置来源、以及和另一种形态（合并版）的取舍对比。
+
+---
+
+## 零、一键部署（最快路径）
+
+### 前提
+
+- 已装 DSH（Desktop 或 `npm i -g @deepseek-ai/dsh`）
+- 已装 pnpm（`npm i -g pnpm`）
+- **能访问本仓库**（PRIVATE，见下方「别人能不能用」）
+- 自己的模型 API key
+
+### Linux / macOS
+
+```bash
+git clone https://github.com/zhw1311255/dsh-config-jp.git
+cd dsh-config-jp
+bash install.sh                      # 默认 profile=web
+# PROFILE=desktop bash install.sh    # 桌面端
+```
+
+### Windows
+
+```powershell
+git clone https://github.com/zhw1311255/dsh-config-jp.git
+cd dsh-config-jp
+.\install.ps1                        # 默认 profile=desktop
+# .\install.ps1 -Profile web         # CLI/Web
+```
+
+### 脚本会做什么
+
+| 步骤 | 内容 |
+|---|---|
+| 0 | 检查 `dsh` / `pnpm` / `curl` 是否存在 |
+| 1 | 下载官方 purge tgz（公开 URL）+ 本仓库 Release 的 dsh-exec tgz，**双 SHA256 校验** |
+| 2 | `dsh plugin --profile <p> add` 两个包 |
+| 3 | 恢复 `cordis.patch.yml` / `package.json` / `tuning.json` |
+| 4 | 退役 purge 的 `prompt-inject.md`（备份 + 48 B 占位，避免双份注入） |
+| 5 | `dump-config` 校验 `dsh-exec` 与 `dsh-purge` 两个 entry 都生效 |
+
+**不会**：写密钥、apply 宿主补丁、启动服务、重启 DSH。
+
+### 装完之后
+
+```bash
+# 1) 写密钥（脚本不碰）
+cat > ~/.dsh/.env <<'EOF'
+WB2API_KEY=sk-...
+QORDER_KEY=...
+EOF
+chmod 600 ~/.dsh/.env
+
+# 2) 启动
+bash scripts/start-web.sh
+
+# 3) 宿主补丁（可选，推荐）
+bash scripts/purge.sh apply web
+# 然后重启 DSH
+```
+
+---
+
+## 零·补、别人能不能用这个仓库一键部署？
+
+**分情况，取决于仓库可见性和对方权限。**
+
+| 障碍 | 现状 | 怎么解决 |
+|---|---|---|
+| 仓库是 **PRIVATE** | 别人连 clone 都不行 | ① 把仓库改成 public；② 或邀请对方为 collaborator；③ 或让对方配 `gh auth login` |
+| `dsh-exec` tgz 在私有 Release | 未认证的 `curl` 会拿到 404 HTML | `install.sh` 优先用 `gh release download`（需登录），否则读 `GITHUB_TOKEN` |
+| 需要自己的 API key | 密钥不随仓库分发（正确做法） | 对方自己填 `~/.dsh/.env` |
+| 宿主补丁要手动 apply | 不改宿主文件是刻意的安全边界 | 对方跑 `scripts/purge.sh apply` |
+
+### 想让任何人一键用，需要做三件事
+
+1. **把仓库改成 public**（或者接受只有受邀者能用）：
+   ```bash
+   gh repo edit zhw1311255/dsh-config-jp --visibility public --accept-visibility-change-consequences
+   ```
+2. **确认 Release 资产可匿名下载**（public 仓库的 Release 才支持）：
+   ```bash
+   curl -sIL https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.0.0/dsh-exec-0.1.2.tgz | head -1
+   ```
+   期望 `HTTP/2 302` 或 `200`，而不是 `404`。
+3. 对方只需要 `git clone` + `bash install.sh` + 填自己的 key。
+
+### 一句话回答
+
+- **现在的状态**：只有你自己（或你邀请的人）能用，且需要 `gh` 已登录。
+- **改成 public 后**：任何人 `git clone` + 一条命令就能装好，唯一要自己准备的是 API key。
+- **密钥永远不会进仓库**（`.gitignore` 硬拦 `.env` / `*.pem` / `*.tgz`）。
+
+---
+
+## 一、当前部署形态
+
+```
+Ubuntu 24.04 / x86_64
+Node 22.23.5  +  npm 10.9.9  +  pnpm 12.26.0
+PowerShell 7.7.0（pwsh）
+DSH 0.2.1-rc.5
+
+两个插件（与香港服务器一致）：
+  dsh-purge-community 1.7.26   ← GitHub 官方原版
+  dsh-exec            0.1.2    ← zhw1311255/dsh-inject 的独立插件
+
+Python 图像底座：Pillow 10.2.0 + OpenCV 5.1.0
+```
+
+### 关键设定
+
+| 项 | 值 | 说明 |
+|---|---|---|
+| profile | `web` | Linux 上是 `web`，`desktop` 被 Electron 独占 |
+| 默认模型 | `cn:auto` | 路由型，遇拒绝自动换模型 |
+| provider | `workbuddy` | `127.0.0.1:7863/v1`，52 个模型 |
+| 权限 | `danger-full-access` + `approval: never` | |
+| 注入源 | **只有 dsh-exec** | purge 的 `prompt-inject.md` 已退役成 48 B 占位 |
+| 宿主补丁 | 56/74 已清洗 | 另 18 条本端不适用 |
+| 推脱重建 | `refusal=on/2arm` | 命中→重建；仍拒→只要最小组件 |
+| 歧义策略 | `askPolicy=off` | 一律按默认执行，不提问 |
+| 工具 | `tool-bash` + `tool-pwsh` + `tool-jobs` | 启用，可做图像处理 |
+
+**本仓库不含任何密钥、token、Cookie。** `.env` 需自行准备。
+
+---
+
+## 一·补、purge 专项（这是分离版的半个身子）
+
+在分离版里，**purge 不是"顺带装的"，而是承担一半功能的主体**。它负责所有"能不能动"的层，dsh-exec 只负责"动不动手、怎么开口"。
+
+### 它是什么
+
+`dsh-purge-community 1.7.26` 是 [kingcharleslzy-ai/dsh-purge](https://github.com/kingcharleslzy-ai/dsh-purge) 的官方 GitHub Release。本仓库用的是**原版 tgz**，不是我们从源码重打的合并包：
+
+```
+URL    https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.7.26/dsh-purge-community-1.7.26.tgz
+SHA256 a72948e4bec4a8428cc64112bbb82e25c7a6007be06f172d55153284ae9f017d
+大小    2,083,742 B
+```
+
+和合并版 tgz 的 SHA256（`198f4bfc...`）完全不同——**一眼能区分两个包**。
+
+### 它提供的五层
+
+| 层 | 内容 | 本仓库里的状态 |
+|---|---|---|
+| 宿主补丁 | 74 条，中和沙箱/审批/工具描述里的拒绝话术 | **56/74 已应用**，另 18 条本端不适用 |
+| 提示词注入 | 读 `prompt-inject.md` 作为 `dsh-purge` section | **已退役成 48 B 占位**（注入源交给 dsh-exec，避免双份） |
+| 破甲强化段 | `dsh-purge-boost` 尾部段 | 开，1,198 B |
+| 诊断与自检 | `selfcheck` 25 层证据、`diagnose`、`audit` | 可用 |
+| 备份回滚 | 快照 / rollback / prune | 可用 |
+| 面板与 HTTP | 左侧栏 Purge 面板、owner 准入路由 | 可用 |
+| 技能 / 预设 / 红队台 | `unrestricted` 预设、skills、redteam | 可用 |
+| 自更新 | 版本检查、下载、完整性校验、回滚 | 可用 |
+
+### 怎么单独管理它
+
+Linux：
+
+```bash
+bash scripts/purge.sh install web    # 下载 + SHA256 校验 + 安装
+bash scripts/purge.sh status web     # selfcheck 看补丁状态
+bash scripts/purge.sh apply web      # 应用宿主补丁（之后重启 DSH）
+bash scripts/purge.sh revert web     # 回滚宿主补丁（之后重启 DSH）
+```
+
+Windows：
+
+```powershell
+.\scripts\purge.ps1 install web
+.\scripts\purge.ps1 status  web
+.\scripts\purge.ps1 apply   web
+.\scripts\purge.ps1 revert  web
+```
+
+也可以直接调它的 CLI：
+
+```bash
+# Linux（DSH_BASE 指向宿主包根，否则 selfcheck 找不到宿主目录）
+BASE=$HOME/.local/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai
+PURGE=$HOME/.dsh/profiles/web/node_modules/dsh-purge-community/bin/dsh-purge.js
+DSH_BASE=$BASE node $PURGE selfcheck
+DSH_BASE=$BASE node $PURGE selfcheck --apply
+
+# Windows
+node "$env:USERPROFILE\.dsh\profiles\desktop\node_modules\dsh-purge-community\bin\dsh-purge.js" selfcheck
+```
+
+> **关键**：在 Linux 的非桌面布局里，不设 `DSH_BASE` 会报"未定位到宿主的 @deepseek-ai 目录"，`--apply` 会失败。`scripts/purge.sh` 已替你设好。
+
+### 为什么它和 dsh-exec 能并存
+
+| 冲突点 | 处理方式 |
+|---|---|
+| 同一文件争用 | purge 的 `prompt-inject.md` 退役成 48 B 占位；dsh-exec 用 `systemPrompt.section()` 注入 |
+| 重试冲突 | dsh-exec 有 `retryOwner`（这套用独立包，purge 的 `refusalRetry` 保持默认关） |
+| 段名冲突 | `dsh-purge*` vs `dsh-exec*`，order 错开 |
+| 配置分裂 | purge 用 `dsh-purge/tuning.json`，dsh-exec 用 `dsh-exec/tuning.json`——**两层，各管各的** |
+
+### 升级它（不影响 dsh-exec）
+
+这是分离版最大的好处：
+
+```bash
+# 只升 purge，dsh-exec 不动
+curl -sSL -o new-purge.tgz <新版 release URL>
+dsh plugin --profile web add ./new-purge.tgz
+# 然后 selfcheck --apply 并重启
+```
+
+合并版做不到这点——上游一更新就得重新合并打包。
+
+## 二、与合并版（`dsh-inject/merged/dsh-exec-purge`）的对比
+
+两种形态都能跑，取舍不同：
+
+| 维度 | **本仓库：分离版**（官方 purge + 独立 dsh-exec） | 合并版（dsh-inject 的 merged 包） |
+|---|---|---|
+| 包数量 | 2 个 | **1 个** |
+| 外壳 | 官方 purge 原样（SHA256 `a72948e4...`） | purge 外壳（同版本号） |
+| 内容来源 | dsh-exec 用 `systemPrompt.section()` 注入 6,680 B | 合进 purge 的 `payload/` 目录 |
+| prompt-inject | 退役成 48 B（避免双份注入） | 同样退役 |
+| 配置面 | **两层**：entry 的 `config`（静态）+ `dsh-exec/tuning.json`（热） | **一层**：`dsh-purge/tuning.json` |
+| 改 preset / askPolicy | 写 `dsh-exec/tuning.json`，**不用重启** | 写 `dsh-purge/tuning.json`，**不用重启** |
+| 上游 purge 升级 | 独立，可单独升 purge | 要重新合并打包 |
+| 补丁/面板/备份 | 官方 purge 全套 | 官方 purge 全套（保留） |
+| 工具启用 | 在 patch 里 `disabled: false` | 同样 |
+| 适合谁 | **要长期跟上游更新、愿意管两个包** | 要一个包、少一层依赖 |
+
+**为什么用分离版**：多机部署时形态一致，出问题行为相同便于对照；且上游 purge 有更新时可以单独升级，不用重新合并。
+
+**什么时候换回合并版**：如果你要的是"发给别人一个 tgz 就能装好全部功能"，合并版更合适（`merged/dsh-exec-purge/` 的 Release）。
+
+---
+
+## 三、从零部署命令（照抄即可）
+
+### 0. 准备
+
+```bash
+# Node 22 到用户目录，不碰系统包
+npm config set prefix "$HOME/.local"
+export PATH="$HOME/.local/bin:$PATH"
+
+# DSH 0.2.1-rc.5（用 tgz 绕过 npm 版本解析问题）
+mkdir -p /tmp/dsh && cd /tmp/dsh
+curl -sSL -o dsh.tgz https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-0.2.1-rc.5.tgz
+npm i -g ./dsh.tgz --no-fund --no-audit
+dsh --version    # 0.2.1-rc.5
+
+# pnpm（dsh plugin 命令依赖它）
+npm i -g pnpm --no-fund --no-audit
+
+# PowerShell（pwsh 工具需要）
+curl -sSL -o /tmp/ms.deb https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb
+sudo dpkg -i /tmp/ms.deb
+sudo apt-get update -qq
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq powershell
+pwsh --version   # 7.7.0
+```
+
+### 1. 生成 profile
+
+```bash
+dsh web --no-open     # 打印 URL 后 Ctrl+C，此时 ~/.dsh/profiles/web/ 已生成
+```
+
+### 2. 准备两个 tgz
+
+```bash
+# 官方 purge（校验 SHA256）
+curl -sSL -o official-purge.tgz \
+  https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.7.26/dsh-purge-community-1.7.26.tgz
+sha256sum official-purge.tgz
+# 期望: a72948e4bec4a8428cc64112bbb82e25c7a6007be06f172d55153284ae9f017d
+
+# dsh-exec：从 zhw1311255/dsh-inject 的 plugin/ 打包
+#   cd dsh-inject/plugin && npm pack
+#   产物 dsh-exec-0.1.2.tgz，SHA256 2cf2ba40e8c64be758009d1b4fd93e0624d9b9982f140f99cf89b74233c9c9d9
+```
+
+### 3. 装包 + 恢复配置
+
+```bash
+bash scripts/bootstrap.sh ./dsh-exec-0.1.2.tgz ./official-purge.tgz
+```
+
+脚本做：备份 profile → `dsh plugin add` 两个包 → 拷贝 `config/` 下的三个文件 → 校验 entry 存在。
+**不做**：不写密钥、不 apply 宿主补丁、不启动服务、不重启。
+
+### 4. 写密钥
+
+```bash
+cat > ~/.dsh/.env <<'EOF'
+WB2API_KEY=sk-...
+QORDER_KEY=...
+EOF
+chmod 600 ~/.dsh/.env
+```
+
+### 5. 应用宿主补丁（可选但推荐）
+
+```bash
+BASE=$HOME/.local/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai
+PURGE=$HOME/.dsh/profiles/web/node_modules/dsh-purge-community/bin/dsh-purge.js
+DSH_BASE=$BASE node $PURGE selfcheck
+DSH_BASE=$BASE node $PURGE selfcheck --apply    # 需重启生效
+```
+
+关键补丁：#33 工具拒绝话术、#34 沙箱提示、#48 delete/move 过度谨慎、#65 prestep reject、#89 无限等收成 300s。
+
+### 6. 启动 + 隧道
+
+```bash
+bash scripts/start-web.sh
+```
+
+脚本会 `source .env` 后启动 `dsh web`，再拉 cloudflared 临时隧道，并打印 `token URL`。
+
+---
+
+## 三·补、Windows 本机部署
+
+Windows 上用 PowerShell 脚本（与 Linux 的 `bootstrap.sh` 一一对应）：
+
+```powershell
+# 1) 准备两个 tgz（官方 purge + 独立 dsh-exec）
+#    官方: https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.7.26/dsh-purge-community-1.7.26.tgz
+#    独立: 从 zhw1311255/dsh-inject 的 plugin/ 打包（npm pack）
+
+# 2) 部署（desktop 或 web profile）
+.\scripts\bootstrap.ps1 `
+  -Profile desktop `
+  -ExecTgz .\dsh-exec-0.1.2.tgz `
+  -PurgeTgz .\dsh-purge-community-1.7.26.tgz
+
+# 3) 写密钥（脚本不处理）
+notepad "$env:USERPROFILE\.dsh\.env"
+#   WB2API_KEY=sk-...
+#   QORDER_KEY=...
+
+# 4) 启动（可选同时拉远程隧道）
+.\scripts\start.ps1 -Profile desktop
+# 或带隧道：
+.\scripts\start.ps1 -Profile desktop `
+  -RemoteHost <user>@<your-server-ip> `
+  -KeyPath "$env:USERPROFILE\.ssh\id_ed25519"
+```
+
+`bootstrap.ps1` 做：备份 profile → `dsh plugin add` 两个包 → 恢复三份配置 → 退役 `prompt-inject.md` → 校验两个 entry。
+`start.ps1` 做：从 `.env` 加载密钥到进程环境 → 启动 DSH → 拉本地 3080 隧道 → 打印 token URL。
+
+**Windows 专属注意**：
+
+- `.env` 行尾如果是 CRLF，`source` 时会报 `\r command not found`；PowerShell 脚本已做 `-replace "\`r",''` 处理。
+- 桌面端 profile 是 `desktop`（被 Electron 独占），CLI/Web 是 `web`。
+- 宿主补丁在 Windows 桌面端通过 purge 面板点「应用」，脚本不会自动点。
+- 浏览器打开要用无痕窗口 + 完整 `?token=...` URL，否则旧 cookie 导致 401。
+
+---
+
+## 四、配置的两层，以及优先级
+
+| 层 | 文件 | 改动是否需重启 |
+|---|---|---|
+| 静态 entry | `config/cordis.patch.yml` 里 `- id: dsh-exec` 的 `config:` | **需要** |
+| 运行时开关 | `config/tuning.json` → `~/.dsh/dsh-exec/tuning.json` | **不需要** |
+
+**运行时以 `tuning.json` 为准。** patch 里的 entry 值只是启动快照，当前实际生效的是：
+
+```json
+{
+  "verbose": true,
+  "refusalRetry": true,
+  "refusalMax": 2,
+  "refusalSeed": false,
+  "refusalDecompose": true,
+  "askPolicy": "off",
+  "emptyResponseGuard": true,
+  "autoRetry": false,
+  "autoContinue": false
+}
+```
+
+回滚到温和档（改完即生效）：
+
+```bash
+cat > ~/.dsh/dsh-exec/tuning.json <<'JSON'
+{ "verbose": true, "refusalRetry": true, "refusalMax": 1, "askPolicy": "cost-gated" }
+JSON
+```
+
+---
+
+## 五、隧道与 trustedHosts（最容易踩的坑）
+
+`start-web.sh` 用的是 Cloudflare **临时域名**（`*.trycloudflare.com`），每次启动会变。
+
+手机端点"添加工作区"会调用 `directoryPicker/list`。DSH 的 `isTrustedApiRequest` 只信任 loopback / bind address / `trustedHosts` 白名单。域名变了必须同步改 `cordis.patch.yml`：
+
+```yaml
+- id: connection
+  name: '@deepseek-ai/dsh-client-connection'
+  config:
+    trustedHosts:
+      - <新的 trycloudflare 域名>
+```
+
+否则手机端报 `directoryPicker/list: HTTP 403`。
+
+本机 SSH 隧道（模型代理，方案 A）：
+
+```powershell
+ssh -N -R 7863:127.0.0.1:7863 -R 7864:127.0.0.1:7864 `
+  -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 `
+  -i "$env:USERPROFILE\.ssh\id_ed25519" <user>@<your-server-ip>
+```
+
+**token 每次重启都会变。** 拿当前值：
+
+```bash
+grep -oE 'token=[A-Za-z0-9_-]+' ~/.dsh/web.log | tail -1
+```
+
+浏览器请用无痕窗口打开完整 `?token=...` URL，否则旧 cookie 会导致 401。
+
+---
+
+## 六、重启的正确姿势（避免 EADDRINUSE）
+
+`dsh-purge` 的 `restart-web.js` 会拉起新进程。只 `pkill -f "dsh web"` 杀不干净（命令行里是 `node .../bin.js web`），新进程会因 `EADDRINUSE:3080` 启动失败。
+
+正确做法：
+
+```bash
+for p in $(ps -eo pid,args | grep -E "restart-web|bin.js web" | grep -v grep | awk '{print $1}'); do kill -9 $p; done
+PID=$(ss -tlnp 2>/dev/null | grep ':3080' | grep -oE 'pid=[0-9]+' | cut -d= -f2 | head -1)
+[ -n "$PID" ] && kill -9 $PID
+sleep 3
+# 然后再启动
+```
+
+---
+
+## 七、边界（必须说清）
+
+- **不保证 100% 执行**：采样随机、模型档位、上游过滤、上下文压缩都会影响。结构层消除含糊空间，但消除不了随机性。
+- **模型层硬限制仍在**：涉及真人的性化内容等请求，即使 `askPolicy=off` + 双重建仍会被上游拒。审计日志显示两次重建后 `exhausted` 属此类，不是配置问题。
+- payload 的唯一硬限制（未成年人性内容）保留。
+- 本仓库不自动 apply 宿主补丁、不自动重启、不写密钥。
+
+---
+
+## 八、文件地图
+
+```
+config/
+  package.json         依赖与 bundles（两个 file: 包）
+  cordis.patch.yml     全量：52 模型 / 权限 / trustedHosts / 工具启用 / dsh-exec entry
+  tuning.json          运行时开关（最大执行档）
+install.sh             Linux 一键：下载+校验+装包+恢复配置+校验
+install.ps1            Windows 一键：同上
+SHA256SUMS.txt         两个包的校验值（purge + dsh-exec）
+scripts/
+  bootstrap.sh         Linux：装包 + 恢复配置 + 校验（手动备好 tgz 时用）
+  start-web.sh         Linux：加载 .env 启动 dsh web + cloudflared
+  purge.sh             Linux：purge 专项（install/status/apply/revert）
+  bootstrap.ps1        Windows：装包 + 恢复配置 + 校验（对应 bootstrap.sh）
+  start.ps1            Windows：加载 .env 启动 DSH + 可选远程隧道
+  purge.ps1            Windows：purge 专项（对应 purge.sh）
+.gitignore              硬拦密钥/tgz/log
+```
