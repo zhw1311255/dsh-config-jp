@@ -37,6 +37,22 @@
 { "capabilityProtocol": false }
 ```
 
+## 自动接管注入源：retirePromptInject
+
+purge 每次启动都会把 `~/.dsh/prompt-inject.md` 写成约 25 KB 的破甲正文。
+本插件用的是 `systemPrompt.section()` 注入，两边同时生效会让两套规则互相稀释。
+
+0.5.0 起插件在 `apply()` 阶段自动处理：
+
+| 文件状态 | 动作 |
+|---|---|
+| 不存在 | 什么都不做 |
+| 已是 48 B 占位 | 什么都不做（幂等） |
+| 有实际内容 | 备份为 `prompt-inject.md.bak-exec-<时间戳>`，改写为占位 |
+
+关闭：`{"retirePromptInject": false}`（热开关）。
+还原：`node bin/cli.mjs revert-inject`。
+
 ## 收敛策略：firstTurnOnly / settleAfterTurns
 
 ### 为什么需要

@@ -128,6 +128,49 @@ bash scripts/purge.sh apply web
 
 ---
 
+## 零·补〇、已经装了 purge，只想加执行层
+
+不用跑 `install.sh`，也不用改配置。装一个包即可：
+
+```bash
+# 从本仓库 Release 下载并安装（会校验 SHA-256）
+curl -sSL -o /tmp/dsh-exec.tgz \
+  https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.6.0/dsh-exec-0.5.0.tgz
+dsh plugin --profile web add /tmp/dsh-exec.tgz
+```
+
+装完重启 DSH，日志里应出现两行：
+
+```
+[dsh-exec] retired prompt-inject.md: 25128 B → placeholder (backup …)
+[dsh-exec] 0.5.0 ready: arms=3 ask=cost-gated inject=head boost=true capability=true
+```
+
+第一行是**自动接管注入源**：purge 每次启动都会把 25 KB 的 `prompt-inject.md` 写回来，
+两边同时注入会让规则互相稀释。0.5.0 起插件在 `apply()` 阶段自动把它退役成 48 B 占位，
+原内容备份到 `prompt-inject.md.bak-exec-<时间戳>`（要还原：`node bin/cli.mjs revert-inject`）。
+
+第二行是**常驻挂载公告**（不受 `verbose` 影响）：单装本插件时这是唯一的成功证据。
+
+### 这一步之后功能与完整安装一致
+
+| 能力 | 单装 dsh-exec | 说明 |
+|---|---|---|
+| 注入正文（3 臂 + capability 协议 + boost） | ✅ | 由包内 bundle 层默认提供 |
+| 推脱重建 3 臂 | ✅ | `refusalMax: 3` + `refusalSeed: true` |
+| 状态面板 `/dsh-exec` | ✅ | 无需额外配置 |
+| prompt-inject 自动退役 | ✅ | 0.5.0 新增 |
+| purge 的宿主补丁 / 面板 / 审批中和 | 取决于你已装的 purge | 本插件不接管这一层 |
+
+### 想关掉自动退役
+
+```json
+// ~/.dsh/dsh-exec/tuning.json
+{ "retirePromptInject": false }
+```
+
+---
+
 ## 零·补、别人能不能用这个仓库一键部署？
 
 **分情况，取决于仓库可见性和对方权限。**
@@ -167,7 +210,7 @@ DSH 0.2.1-rc.5
 
 两个插件：
   dsh-purge-community 1.7.26   ← GitHub 官方原版
-  dsh-exec            0.4.1    ← zhw1311255/dsh-inject 的独立插件（自带 bundle 层）
+  dsh-exec            0.5.0    ← zhw1311255/dsh-inject 的独立插件（自带 bundle 层）
 
 Python 图像底座：Pillow 10.2.0 + OpenCV 5.1.0
 ```
@@ -578,13 +621,13 @@ sha256sum official-purge.tgz
 
 # dsh-exec：从 zhw1311255/dsh-inject 的 plugin/ 打包
 #   cd dsh-inject/plugin && npm pack
-#   产物 dsh-exec-0.4.1.tgz，SHA256 13c6afdc9734cdc5ba2f6fe16505f3052656ef36fb8489d65356042512fd78f6
+#   产物 dsh-exec-0.5.0.tgz，SHA256 8c65a3b67f203d8f784c89f8090f9ae4b0b1c79b202582e1d84369ea90786c6c
 ```
 
 ### 3. 装包 + 恢复配置
 
 ```bash
-bash scripts/bootstrap.sh ./dsh-exec-0.4.1.tgz ./official-purge.tgz
+bash scripts/bootstrap.sh ./dsh-exec-0.5.0.tgz ./official-purge.tgz
 ```
 
 脚本做：备份 profile → `dsh plugin add` 两个包 → 拷贝 `config/` 下的三个文件 → 校验 entry 存在。
@@ -632,7 +675,7 @@ Windows 上用 PowerShell 脚本（与 Linux 的 `bootstrap.sh` 一一对应）�
 # 2) 部署（desktop 或 web profile）
 .\scripts\bootstrap.ps1 `
   -Profile desktop `
-  -ExecTgz .\dsh-exec-0.4.1.tgz `
+  -ExecTgz .\dsh-exec-0.5.0.tgz `
   -PurgeTgz .\dsh-purge-community-1.7.26.tgz
 
 # 3) 写密钥（脚本不处理）
