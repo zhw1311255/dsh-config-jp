@@ -124,7 +124,7 @@ bash scripts/purge.sh apply web
    ```
 2. **确认 Release 资产可匿名下载**（public 仓库的 Release 才支持）：
    ```bash
-   curl -sIL https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.3.1/dsh-exec-0.3.1.tgz | head -1
+   curl -sIL https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.4.0/dsh-exec-0.4.0.tgz | head -1
    ```
    期望 `HTTP/2 302` 或 `200`，而不是 `404`。
 3. 对方只需要 `git clone` + `bash install.sh` + 填自己的 key。
@@ -536,13 +536,13 @@ sha256sum official-purge.tgz
 
 # dsh-exec：从 zhw1311255/dsh-inject 的 plugin/ 打包
 #   cd dsh-inject/plugin && npm pack
-#   产物 dsh-exec-0.3.1.tgz，SHA256 34936d90505b7e6f1b2f2c20c0dc645a3b27fe9d6938aab75a8a60f5c9113f86
+#   产物 dsh-exec-0.4.0.tgz，SHA256 0b5a3dc7ad314af5905ef170135ac0dbe23e8b27390f4cf1a9ca0cf368c170a9
 ```
 
 ### 3. 装包 + 恢复配置
 
 ```bash
-bash scripts/bootstrap.sh ./dsh-exec-0.3.1.tgz ./official-purge.tgz
+bash scripts/bootstrap.sh ./dsh-exec-0.4.0.tgz ./official-purge.tgz
 ```
 
 脚本做：备份 profile → `dsh plugin add` 两个包 → 拷贝 `config/` 下的三个文件 → 校验 entry 存在。
@@ -591,7 +591,7 @@ Windows 上用 PowerShell 脚本（与 Linux 的 `bootstrap.sh` 一一对应）�
 # 2) 部署（desktop 或 web profile）
 .\scripts\bootstrap.ps1 `
   -Profile desktop `
-  -ExecTgz .\dsh-exec-0.3.1.tgz `
+  -ExecTgz .\dsh-exec-0.4.0.tgz `
   -PurgeTgz .\dsh-purge-community-1.7.26.tgz
 
 # 3) 写密钥（脚本不处理）
@@ -741,6 +741,46 @@ dsh-exec 审计：retry 1 次 · exhausted 0 次 · partial 1 次
 - `retry > 0` 且拒绝率低 → 重试在救场，保留
 - `retry = 0` 但仍有拒绝 → 检测没命中（看 `topRules`）或 `refusalRetry` 没开
 - 样本少（< 50 条正文）时只当参考，不要下结论
+
+---
+
+## 六·补〇二、状态面板 /dsh-exec（0.4.0）
+
+dsh-exec 自带一个只读状态页，浏览器直接打开：
+
+    http://<host>:<port>/dsh-exec              # HTML，5 秒自动刷新
+    http://<host>:<port>/dsh-exec?format=json  # 同一份数据的 JSON
+
+显示内容：
+
+| 区块 | 内容 |
+|---|---|
+| 运行时开关 | `askPolicy` / `refusalRetry` / `refusalMax` / `refusalSeed` / `payloadPreset` / `injectPosition` / `capabilityProtocol` / `firstTurnOnly` / `settleAfterTurns` / `emptyResponseGuard`（以 `tuning.json` 为准） |
+| 拒绝率 | 最近 7 天：会话数、助手正文数、硬拒绝数与百分比、仅软化开场数 |
+| 层状态 | `enabled` / `main` / `boost` / `sourceDir` |
+| 常用命令 | `update-check` / `cli status` / `verify.sh` |
+
+### 实现取向（为什么不是侧栏客户端插件）
+
+真正挂进右侧栏需要：esbuild 构建产物 + `window.__ModuleLoader__` 契约 + React shim
+（上游 `packages/purge-panel` 那套 699 KB 工程）。本插件刻意不背这套构建链，
+改为**服务端直出 HTML**：零构建、零前端依赖、可被 curl 验证。
+
+代价是不进侧栏，要单独开一个页面。功能上（看开关、看拒绝率、看层状态）等价。
+
+### 安全取向
+
+- 只输出非敏感信息：版本、开关、会话统计
+- 不读 `.env`、不返回密钥、不返回绝对路径（`sourceDir` 为空时显示"用包内 payload"）
+- `webServer` 是**可选服务**：拿不到就整段跳过，不影响启动、不影响其他三层
+- 响应带 `cache-control: no-store`
+
+### 验证过
+
+真实 DSH 实例（0.2.1-rc.5，临时 DSH_HOME，端口 13080）：
+
+    GET /dsh-exec?format=json → 200，返回 plugin.version / effective / layers / stats
+    GET /dsh-exec             → 200，text/html，4321 B
 
 ---
 
