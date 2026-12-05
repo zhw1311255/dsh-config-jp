@@ -148,7 +148,7 @@ say 2 '安装两个包'
 dsh plugin --profile "$PROFILE" add "$TMP/purge.tgz" || die 'purge 安装失败'
 ok 'purge 1.7.26'
 dsh plugin --profile "$PROFILE" add "$TMP/$EXEC_NAME" || die 'dsh-exec 安装失败'
-ok 'dsh-exec 0.1.2'
+ok 'dsh-exec 0.2.0'
 
 say 3 '合并配置（保留你已有的模型设置）'
 PROFILE_DIR="$DSH_HOME/profiles/$PROFILE"

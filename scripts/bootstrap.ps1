@@ -3,13 +3,13 @@
 Windows 本机 DSH 部署脚本（与 scripts/bootstrap.sh 对应）
 
 .DESCRIPTION
-目标形态：官方 dsh-purge-community 1.7.26 + 独立 dsh-exec 0.1.2
+目标形态：官方 dsh-purge-community 1.7.26 + 独立 dsh-exec 0.2.0
 适用于 Windows + DSH Desktop（profile = desktop）或 DSH CLI（profile = web）。
 
 不做：不写密钥、不启隧道、不自动 apply 宿主补丁、不自动重启、不动 .env。
 
 .EXAMPLE
-.\scripts\bootstrap.ps1 -Profile desktop -ExecTgz .\dsh-exec-0.1.2.tgz -PurgeTgz .\dsh-purge-community-1.7.26.tgz
+.\scripts\bootstrap.ps1 -Profile desktop -ExecTgz .\dsh-exec-0.2.0.tgz -PurgeTgz .\dsh-purge-community-1.7.26.tgz
 #>
 param(
   [Parameter(Mandatory=$true)][string]$ExecTgz,
@@ -53,7 +53,7 @@ if ($LASTEXITCODE -ne 0) { Fail 'purge 安装失败' }
 Write-Ok 'purge 1.7.26'
 & dsh plugin --profile $Profile add $ExecTgz
 if ($LASTEXITCODE -ne 0) { Fail 'dsh-exec 安装失败' }
-Write-Ok 'dsh-exec 0.1.2'
+Write-Ok 'dsh-exec 0.2.0'
 
 Write-Step 3 '恢复配置模板'
 $configDir = Join-Path $PSScriptRoot '..\config'

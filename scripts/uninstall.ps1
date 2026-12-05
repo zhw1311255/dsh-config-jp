@@ -61,7 +61,7 @@ if (-not $KeepData) {
 Write-Host '== 4. 清安装残留 =='
 Get-ChildItem $env:TEMP -Filter 'dsh-install-*' -Directory -ErrorAction SilentlyContinue |
   ForEach-Object { Remove-Item $_.FullName -Recurse -Force; Write-Host "  removed $($_.Name)" }
-foreach ($f in @('official-purge.tgz','dsh-exec-0.1.2.tgz','SHA256SUMS.txt','dsh-purge.tgz')) {
+foreach ($f in @('official-purge.tgz','dsh-exec-0.2.0.tgz','SHA256SUMS.txt','dsh-purge.tgz')) {
   $p = Join-Path $env:TEMP $f
   if (Test-Path $p) { Remove-Item $p -Force; Write-Host "  removed $f" }
 }

@@ -2,7 +2,7 @@
 # DSH 部署脚本（模板）
 # 用法: bash scripts/bootstrap.sh <dsh-exec.tgz 路径> <official-purge.tgz 路径>
 #
-# 目标形态：官方 dsh-purge-community 1.7.26 + 独立 dsh-exec 0.1.2
+# 目标形态：官方 dsh-purge-community 1.7.26 + 独立 dsh-exec 0.2.0
 # 不做什么：不写密钥、不启隧道、不自动 apply 宿主补丁、不自动重启。
 set -euo pipefail
 

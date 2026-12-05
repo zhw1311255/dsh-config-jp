@@ -10,7 +10,7 @@
 param(
   [ValidateSet('desktop','web')][string]$Profile = 'desktop',
   [string]$DshHome = (Join-Path $env:USERPROFILE '.dsh'),
-  [string]$Tag = 'v1.1.0',
+  [string]$Tag = 'v1.2.0',
   [string]$DshVersion = '0.2.1-rc.5'
 )
 
@@ -19,8 +19,8 @@ $ErrorActionPreference = 'Stop'
 $Repo      = 'zhw1311255/dsh-config-jp'
 $PurgeUrl  = 'https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.7.26/dsh-purge-community-1.7.26.tgz'
 $PurgeSha  = 'a72948e4bec4a8428cc64112bbb82e25c7a6007be06f172d55153284ae9f017d'
-$ExecName  = 'dsh-exec-0.1.2.tgz'
-$ExecSha   = '2cf2ba40e8c64be758009d1b4fd93e0624d9b9982f140f99cf89b74233c9c9d9'
+$ExecName  = 'dsh-exec-0.2.0.tgz'
+$ExecSha   = '2a077d5ab04968d7fd7903e8fa59a63efbef0fd2cc4f7483ad23032a2f1d7afa'
 
 function Say($n, $m)  { Write-Host "`n[$n] $m" -ForegroundColor Cyan }
 function Ok($m)       { Write-Host "      OK  $m" -ForegroundColor Green }
@@ -103,7 +103,7 @@ if ($LASTEXITCODE -ne 0) { Die 'purge 安装失败' }
 Ok 'purge 1.7.26'
 dsh plugin --profile $Profile add $execTgz
 if ($LASTEXITCODE -ne 0) { Die 'dsh-exec 安装失败' }
-Ok 'dsh-exec 0.1.2'
+Ok 'dsh-exec 0.2.0'
 
 Say 3 '恢复配置'
 $profileDir = Join-Path $DshHome "profiles\$Profile"
