@@ -79,6 +79,41 @@ else
   ok "dsh 已存在 ($(dsh --version 2>/dev/null | tail -1))"
 fi
 
+# PowerShell 7（tool-pwsh 需要名为 pwsh 的可执行文件）
+if command -v pwsh >/dev/null 2>&1; then
+  ok "pwsh 已存在 ($(pwsh -NoProfile -Command '$PSVersionTable.PSVersion.ToString()' 2>/dev/null))"
+elif [ "${SKIP_PWSH:-0}" = "1" ]; then
+  warn 'SKIP_PWSH=1：跳过 PowerShell 安装（tool-pwsh 将不可用）'
+elif command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+  echo '  安装 PowerShell 7（约 100 MB，首次较慢）...'
+  if curl -sSL --max-time 120 -o "$TMP/ms.deb" \
+       https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb 2>/dev/null \
+     && sudo dpkg -i "$TMP/ms.deb" >/dev/null 2>&1 \
+     && sudo apt-get update -qq >/dev/null 2>&1 \
+     && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq powershell >/dev/null 2>&1; then
+    hash -r 2>/dev/null || true
+    ok "pwsh $(pwsh -NoProfile -Command '$PSVersionTable.PSVersion.ToString()' 2>/dev/null)"
+  else
+    warn 'PowerShell 安装失败（非 Ubuntu 24.04 或网络受限）→ tool-pwsh 暂不可用，见 README「工具与 PowerShell」'
+  fi
+else
+  warn '没有免密 sudo → 跳过 PowerShell 安装（tool-pwsh 暂不可用；手动装见 README）'
+fi
+
+# 图像处理底座（Pillow 基本都有；OpenCV 可选）
+if command -v python3 >/dev/null 2>&1; then
+  python3 -c 'import PIL' 2>/dev/null && ok 'Pillow 可用' || warn 'Pillow 缺失（图像处理需要：sudo apt install python3-pil）'
+  if python3 -c 'import cv2' 2>/dev/null; then
+    ok 'OpenCV 可用'
+  elif [ "${WITH_OPENCV:-0}" = "1" ] && command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+    echo '  安装 python3-opencv ...'
+    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-opencv >/dev/null 2>&1 \
+      && ok 'OpenCV 已装' || warn 'OpenCV 安装失败（可选，不影响核心功能）'
+  else
+    echo '      跳过 OpenCV（可选；需要时 WITH_OPENCV=1 重跑）'
+  fi
+fi
+
 say 1 '下载两个包'
 
 echo "  purge: 官方 GitHub Release"
@@ -111,19 +146,38 @@ ok 'purge 1.7.26'
 dsh plugin --profile "$PROFILE" add "$TMP/$EXEC_NAME" || die 'dsh-exec 安装失败'
 ok 'dsh-exec 0.1.2'
 
-say 3 '恢复配置'
+say 3 '合并配置（保留你已有的模型设置）'
 PROFILE_DIR="$DSH_HOME/profiles/$PROFILE"
 mkdir -p "$PROFILE_DIR" "$DSH_HOME/dsh-exec"
-cp "$ROOT/config/cordis.patch.yml" "$PROFILE_DIR/cordis.patch.yml"
-cp "$ROOT/config/package.json"     "$PROFILE_DIR/package.json"
-cp "$ROOT/config/tuning.json"      "$DSH_HOME/dsh-exec/tuning.json"
-ok 'cordis.patch.yml / package.json / tuning.json 已写入'
+
+# 已有配置先整体备份
+if [ -f "$PROFILE_DIR/cordis.patch.yml" ]; then
+  cp "$PROFILE_DIR/cordis.patch.yml" "$PROFILE_DIR/cordis.patch.yml.bak-preinstall-$(date +%Y%m%d-%H%M%S)"
+fi
+
+MERGE_ARGS=(--template "$ROOT/config/cordis.patch.yml" --target "$PROFILE_DIR/cordis.patch.yml")
+[ "${WITH_EXAMPLE_PROVIDER:-0}" = "1" ] && MERGE_ARGS+=(--with-providers)
+node "$ROOT/scripts/merge-config.mjs" "${MERGE_ARGS[@]}" || die '配置合并失败'
+node "$ROOT/scripts/merge-package.mjs" --target "$PROFILE_DIR/package.json" || die 'package.json 合并失败'
+cp "$ROOT/config/tuning.json" "$DSH_HOME/dsh-exec/tuning.json"
+ok 'cordis.patch.yml（合并）/ package.json（合并）/ tuning.json 已写入'
+
+# 合并后必须能被宿主解析，否则回滚
+if ! dsh --profile "$PROFILE" --dump-config >/dev/null 2>&1; then
+  BAK=$(ls -1t "$PROFILE_DIR"/cordis.patch.yml.bak-preinstall-* 2>/dev/null | head -1)
+  [ -n "$BAK" ] && cp "$BAK" "$PROFILE_DIR/cordis.patch.yml" && warn "dump-config 失败，已从 $BAK 回滚"
+  die '合并后的配置无法被 DSH 解析'
+fi
+ok '配置树可解析'
 
 say 3.5 '检查 provider 是否可达'
 BASE_URL=$(sed -n 's/^ *baseURL: *\(.*\)$/\1/p' "$PROFILE_DIR/cordis.patch.yml" | head -1)
 MODEL_ID=$(sed -n 's/^ *model: *\(.*\)$/\1/p' "$PROFILE_DIR/cordis.patch.yml" | head -1)
 if [ -z "$BASE_URL" ]; then
-  warn '配置里没读到 baseURL，可能缺少 providers 段'
+  echo '  配置里没有 provider 段（正常）'
+  ok '模型留给你在 DSH 自己的 Models 页配（原有 provider 未被改动）'
+  echo '     想直接用示例 provider：WITH_EXAMPLE_PROVIDER=1 重跑，或'
+  echo '     node scripts/configure.mjs --provider <名> --base-url <你的/v1地址> --key-env <KEY_ENV> --model <模型>'
 else
   echo "  baseURL = $BASE_URL"
   echo "  model   = ${MODEL_ID:-未设置}"

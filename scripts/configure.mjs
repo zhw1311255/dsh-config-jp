@@ -40,7 +40,8 @@ function die(m) {
 function readTarget() {
   const file = path.resolve(val("file", "config/cordis.patch.yml"));
   if (!fs.existsSync(file)) die(`找不到 ${file}`);
-  const text = fs.readFileSync(file, "utf8");
+  // 统一行尾：CRLF 会让标记行尾部多出 \r，多行正则的 $ 匹配不上
+  const text = fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
   if (!BEGIN_RE.test(text) || !END_RE.test(text)) {
     die("目标文件缺少 providers:begin / providers:end 标记");
   }

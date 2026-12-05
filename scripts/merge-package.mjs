@@ -1,0 +1,71 @@
+#!/usr/bin/env node
+// 保留式 package.json 合并：只确保 bundles 里挂上 dsh-purge-community，不动 dependencies
+//
+// 为什么需要：repo 的 config/package.json 里 dependencies 是空的。如果直接 cp 覆盖，
+// 会把 `dsh plugin add` 刚写进去的依赖清掉，之后任何一次 pnpm 操作都会把包 prune 掉。
+//
+// 用法: node scripts/merge-package.mjs --target ~/.dsh/profiles/web/package.json
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
+
+const argv = process.argv.slice(2);
+const has = (f) => argv.includes(`--${f}`);
+const val = (f, d) => {
+  const i = argv.indexOf(`--${f}`);
+  return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith("--") ? argv[i + 1] : d;
+};
+
+function die(m) {
+  console.error(`错误: ${m}`);
+  process.exit(1);
+}
+const expandHome = (p) => (p.startsWith("~") ? path.join(os.homedir(), p.slice(1)) : p);
+
+if (!val("target")) die("缺少 --target（profile 的 package.json）");
+const target = path.resolve(expandHome(val("target")));
+
+const REQUIRED_BUNDLE = "dsh-purge-community";
+const PLUGIN_DEPS = ["dsh-exec", "dsh-purge-community"];
+
+let pkg = {};
+if (fs.existsSync(target)) {
+  try {
+    pkg = JSON.parse(fs.readFileSync(target, "utf8"));
+  } catch (e) {
+    die(`package.json 解析失败: ${e.message}`);
+  }
+}
+
+pkg.name ??= "dsh-profile-web";
+pkg.private ??= true;
+pkg.dsh ??= {};
+pkg.dsh.profile ??= {};
+pkg.dsh.profile.bundles ??= [];
+
+const before = [...pkg.dsh.profile.bundles];
+if (!pkg.dsh.profile.bundles.includes(REQUIRED_BUNDLE)) {
+  pkg.dsh.profile.bundles.push(REQUIRED_BUNDLE);
+}
+
+// dependencies 只补缺失的键，绝不删除已有项
+pkg.dependencies ??= {};
+const depKeys = Object.keys(pkg.dependencies);
+const missingDeps = PLUGIN_DEPS.filter((d) => !depKeys.includes(d));
+
+if (has("dry-run")) {
+  console.log(JSON.stringify(pkg, null, 2));
+  process.exit(0);
+}
+
+if (fs.existsSync(target)) {
+  fs.copyFileSync(target, `${target}.bak-${Date.now()}`);
+}
+fs.writeFileSync(target, JSON.stringify(pkg, null, 2) + "\n", "utf8");
+
+console.log(`已合并 -> ${target}`);
+console.log(`  bundles: ${before.length} → ${pkg.dsh.profile.bundles.length}${before.includes(REQUIRED_BUNDLE) ? "（已存在）" : "（新增 " + REQUIRED_BUNDLE + "）"}`);
+console.log(`  dependencies 保留 ${depKeys.length} 项`);
+if (missingDeps.length) {
+  console.log(`  WARN 缺少依赖键: ${missingDeps.join(", ")}（通常由 dsh plugin add 写入；若缺失请重跑安装）`);
+}
