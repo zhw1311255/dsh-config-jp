@@ -95,7 +95,19 @@ if [ -f "$PURGE_DIR/bin/dsh-purge.js" ]; then
   fi
 fi
 
-echo "[7] 运行状态"
+if [ "$DSH_HOME" != "$HOME/.dsh" ]; then
+  echo "[7] 运行状态（注意：这一组查的是本机 3080/cloudflared，不是 DSH_HOME 实例）"
+else
+  if [ "$DSH_HOME" != "$HOME/.dsh" ]; then
+  echo "[7] 运行状态（注意：这一组查的是本机 3080/cloudflared，不是 DSH_HOME 实例）"
+else
+  if [ "$DSH_HOME" != "$HOME/.dsh" ]; then
+  echo "[7] 运行状态（注意：这一组查的是本机 3080/cloudflared，不是 DSH_HOME 实例）"
+else
+  echo "[7] 运行状态"
+fi
+fi
+fi
 if ss -tln 2>/dev/null | grep -q ':3080'; then
   ok "3080 正在监听"
   TOK=$(grep -oE 'token=[A-Za-z0-9_-]+' "$DSH_HOME/web.log" 2>/dev/null | tail -1 | cut -d= -f2)

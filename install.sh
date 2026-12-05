@@ -225,12 +225,16 @@ grep -qE '^- id: dsh-purge$' "$TMP/tree.yml" || die 'dsh-purge entry 未生效'
 ok '两个 entry 已生效'
 
 printf '\n\033[32m部署完成\033[0m\n\n下一步：\n'
-echo "  1) 换模型/换 API（配置里默认是我方示例 provider，装到别人机器必须改）"
-echo "       node scripts/configure.mjs --list"
-echo "       node scripts/configure.mjs --provider openai --base-url https://api.openai.com/v1 \\"
-echo "            --key-env OPENAI_API_KEY --model gpt-4o-mini"
+if [ -n "${BASE_URL:-}" ]; then
+  echo "  1) 你原有的模型配置已保留：$BASE_URL（$MODEL_ID）"
+  echo "     要换用：node scripts/configure.mjs --list  然后按提示带参数跑一次"
+else
+  echo '  1) 模型：插件没有改动它，用 DSH 自己的 Models 页配你的 API 即可'
+  echo "     想写进配置：node scripts/configure.mjs --provider <名> \\"
+  echo "         --base-url <你的/v1地址> --key-env <KEY_ENV> --model <模型id>"
+fi
 echo "  2) 写密钥到 $DSH_HOME/.env（本脚本不处理）"
-echo "       变量名要和 --key-env 一致，例如 OPENAI_API_KEY=sk-..."
+echo "       变量名与 provider 的 apiKeyEnv 一致，例如 DEEPSEEK_API_KEY=sk-..."
 echo "     chmod 600 $DSH_HOME/.env"
 echo "  3) 启动：bash scripts/start-web.sh    （或 dsh $PROFILE --no-open）"
 echo "  4) 验收：bash scripts/verify.sh"

@@ -14,8 +14,25 @@ DSH **分离版**部署的复现配置与运维手册：官方 `dsh-purge-commun
 
 - **只要求 Node ≥18**（含 npm）。干净机器可以直接跑。
 - pnpm 与 DSH 0.2.1-rc.5 若缺失，脚本会**自动安装**（npm 全局目录不可写时自动切到 `~/.local`）
+- Ubuntu + 免密 sudo 时，PowerShell 7 也会自动装（`tool-pwsh` 需要）
 - **能访问本仓库**（PUBLIC，见下方「别人能不能用」）
 - 自己的模型 API key
+
+### 装完就是能用，不需要改配置
+
+**安装不会碰你的模型设置**：
+
+| 场景 | 行为 |
+|---|---|
+| 全新机器，DSH 还没配模型 | 插件条目写进去；模型仍是 DSH 自带默认值（如 `deepseek-official/deepseek-flash`），在 DSH 自己的 **Models 页**配 key 即可 |
+| 你已经配好了模型 | 你的 `agent-default-model` / `llm-pi-ai` **原样保留**，只追加插件条目 |
+| 重装 / 升级插件 | 幂等：已有条目一律不覆盖，用户模型配置不受影响 |
+
+想让我们把示例 provider 也写进配置（自建环境省一步）：
+
+```bash
+WITH_EXAMPLE_PROVIDER=1 bash install.sh
+```
 
 ### Linux / macOS
 
@@ -43,7 +60,8 @@ cd dsh-config-jp
 | 1 | 下载官方 purge tgz（公开 URL）+ 本仓库 Release 的 dsh-exec tgz，**双 SHA256 校验** |
 | 1.5 | 若配置里的 provider 指向本机不可达地址，会打印醒目提示要求先跑 `configure.mjs` |
 | 2 | `dsh plugin --profile <p> add` 两个包 |
-| 3 | 恢复 `cordis.patch.yml` / `package.json` / `tuning.json` |
+| 3 | **保留式合并** `cordis.patch.yml`（用户条目原样留，只追加插件条目）+ 合并 `package.json`（只补 bundles，绝不动依赖）+ 写 `tuning.json` |
+| 3.1 | 合并后立刻跑 `dsh --dump-config` 校验，解析失败自动从备份回滚 |
 | 4 | 退役 purge 的 `prompt-inject.md`（备份 + 48 B 占位，避免双份注入） |
 | 5 | `dump-config` 校验 `dsh-exec` 与 `dsh-purge` 两个 entry 都生效 |
 
@@ -243,6 +261,8 @@ DSH 自带 `tool-bash` / `tool-pwsh` / `tool-jobs`，但**默认全部 `disabled
 
 ### Linux 装 PowerShell
 
+**`install.sh` 在 Ubuntu + 免密 sudo 下会自动装**，多数情况无需手动操作。手动装或装失败时：
+
 ```bash
 curl -sSL -o /tmp/ms.deb https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb
 sudo dpkg -i /tmp/ms.deb
@@ -250,6 +270,8 @@ sudo apt-get update -qq
 sudo DEBIAN_FRONTEND=noninteractive sudo apt-get install -y -qq powershell
 pwsh --version      # 期望 7.x
 ```
+
+跳过自动安装：`SKIP_PWSH=1 bash install.sh`。
 
 ### Windows 装 PowerShell 7
 
@@ -273,6 +295,7 @@ Ubuntu 24.04 通常自带 Pillow 10.x；OpenCV 需要 `sudo apt install python3-
 
 ```bash
 sudo apt-get install -y python3-pil python3-opencv   # 系统包（推荐）
+# 或让 install.sh 装 OpenCV：WITH_OPENCV=1 bash install.sh
 ```
 
 ### 注意
@@ -352,7 +375,9 @@ node .\scripts\configure.mjs --provider openai --base-url https://api.openai.com
 | `--dry-run` | 只打印不写盘 | — |
 | `--list` | 打印当前 provider / 模型 / baseURL | — |
 
-脚本只替换 `# >>> providers:begin` 与 `# <<< providers:end` 之间的段落，**不动插件 entry、权限、工具启用**。生成后会打印要在 `~/.dsh/.env` 里写的变量名。
+脚本只替换 `# >>> providers:begin` 与 `# <<< providers:end` 之间的段落，**不动插件 entry、权限、工具启用**。配置里还没有这一段时（全新安装的默认情况）会插到最前面，不会报错。
+
+重装插件不会撤销这一步：`install.sh` 的合并逻辑会原样保留你的 providers 段（实测：配成 `myrelay/my-gpt` 后再装两次，仍是 `myrelay/my-gpt`）。
 
 ### 密钥写到哪
 
@@ -740,6 +765,9 @@ grep 'dsh-exec:audit' ~/.dsh/web.log | tail -10
 - **推脱已加强到 3 臂**（execute → reframe → seed 预填），不是原来的一次补救。但三臂都在**同一个模型**上重试：如果模型层有硬拒策略，三次都会拒，此时换模型比继续加重试有效。
 - **模型层硬限制仍在**：涉及真人的性化内容等请求会被上游拒；审计日志里 `exhausted` 就是这个含义，不是配置没生效。
 - payload 的唯一硬限制（未成年人性内容）保留。
+- **PowerShell**：Ubuntu + 免密 sudo 会自动装；其他发行版或没有 sudo 时跳过（`tool-pwsh` 不可用，`tool-bash` 仍可用）。Windows 需 `winget install Microsoft.PowerShell`（脚本不改系统）。
+- **provider**：默认不再写死。全新机器沿用 DSH 自带默认模型，在 Models 页配 key；已有配置原样保留。只有想连示例 provider 时才加 `WITH_EXAMPLE_PROVIDER=1`。
+- **`verify.sh` 第 7 组是机器级检查**：查的是本机 3080/cloudflared；用临时 `DSH_HOME` 测时会打印提示，不影响正式部署。
 - 本仓库不自动 apply 宿主补丁、不自动重启、不写密钥。
 
 ---
@@ -761,7 +789,9 @@ scripts/
   bootstrap.ps1        Windows：装包 + 恢复配置 + 校验（对应 bootstrap.sh）
   start.ps1            Windows：加载 .env 启动 DSH + 可选远程隧道
   purge.ps1            Windows：purge 专项（对应 purge.sh）
-  configure.mjs        换模型/换 API（跨平台，替换 providers 段）
+  configure.mjs        换模型/换 API（跨平台，替换或插入 providers 段）
+  merge-config.mjs     保留式合并 patch：用户条目原样留，只追加插件条目
+  merge-package.mjs    保留式合并 package.json：只补 bundles，绝不动依赖
   uninstall.ps1        Windows：彻底卸载（对应 uninstall.sh）
   restart.sh           Linux：一键重启（正确顺序 + 自动同步 trustedHosts + 打印 URL）
   verify.sh            Linux：七组验收（FAIL 退出码 1，可用于 CI）
