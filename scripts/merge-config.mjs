@@ -25,6 +25,10 @@ const val = (f, d) => {
 
 const BEGIN_RE = /^# >>> providers:begin.*$/;
 const END_RE = /^# <<< providers:end <<<$/;
+// parse() 只收集标记之间的内容，输出时必须把标记补回来，
+// 否则 configure.mjs 找不到标记就会认为「未配置 provider」（踩过）
+const BEGIN_LINE = "# >>> providers:begin — 这一段由 scripts/configure.mjs 替换，别手改标记 >>>";
+const END_LINE = "# <<< providers:end <<<";
 
 function die(m) {
   console.error(`错误: ${m}`);
@@ -106,12 +110,16 @@ for (const b of template.entries) {
 
 let targetText = "";
 let targetEntries = [];
+let targetProviders = null;
 if (fs.existsSync(targetPath)) {
   targetText = fs.readFileSync(targetPath, "utf8");
   const trimmed = targetText.trim();
   if (trimmed !== "[]" && trimmed !== "") {
     const parsed = parse(targetText);
     targetEntries = parsed.entries;
+    // 关键：用户（或 configure.mjs）已经写好的 providers 段必须原样保留，
+    // 否则重装一次就把用户的模型配置清空（踩过）
+    targetProviders = parsed.providers;
   }
 }
 
@@ -139,11 +147,15 @@ out.push(...added);
 // 3) insert 块（dsh-exec）始终以模板为准
 if (tplInsert) out.push(tplInsert);
 
-// 4) providers 段（可选）
+// 4) providers 段：显式要为模板示例；否则沿用目标里已有的（用户自己配的）
+let providers = null;
 if (has("with-providers")) {
   if (!template.providers) die("模板里没有 providers 段标记");
-  out.unshift(template.providers);
+  providers = template.providers;
+} else if (targetProviders) {
+  providers = targetProviders;
 }
+if (providers) out.unshift(`${BEGIN_LINE}\n${providers}\n${END_LINE}`);
 
 if (has("dry-run")) {
   console.log(out.join("\n\n"));
@@ -161,4 +173,4 @@ console.log(`已合并 -> ${targetPath}`);
 console.log(`  保留用户条目 ${kept.length} 个${kept.length ? ": " + kept.slice(0, 6).join(", ") + (kept.length > 6 ? " …" : "") : ""}`);
 console.log(`  新增插件条目 ${added.length} 个${added.length ? ": " + added.map((b) => entryId(b)).join(", ") : ""}`);
 console.log(`  dsh-exec insert: ${tplInsert ? "已写入（以模板为准）" : "模板缺失"}`);
-console.log(`  providers 段: ${has("with-providers") ? "按示例写入" : "未写入（用 DSH Models 页配你自己的模型）"}`);
+console.log(`  providers 段: ${has("with-providers") ? "按示例写入" : providers ? "保留你已有的（未改动）" : "无（用 DSH Models 页配你自己的模型）"}`);
