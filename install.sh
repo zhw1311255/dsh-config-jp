@@ -148,7 +148,9 @@ say 2 '安装两个包'
 dsh plugin --profile "$PROFILE" add "$TMP/purge.tgz" || die 'purge 安装失败'
 ok 'purge 1.7.26'
 dsh plugin --profile "$PROFILE" add "$TMP/$EXEC_NAME" || die 'dsh-exec 安装失败'
-ok 'dsh-exec 0.2.0'
+EXEC_VER=$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$PROFILE_DIR/node_modules/dsh-exec/package.json" 2>/dev/null | head -1)
+[ -n "$EXEC_VER" ] || EXEC_VER="?"
+ok "dsh-exec $EXEC_VER"
 
 say 3 '合并配置（保留你已有的模型设置）'
 PROFILE_DIR="$DSH_HOME/profiles/$PROFILE"
