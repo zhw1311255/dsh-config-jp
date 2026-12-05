@@ -181,7 +181,7 @@ Python 图像底座：Pillow 10.2.0 + OpenCV 5.1.0
 | provider | 由使用者决定 | 中立的 OpenAI 兼容示例见 `config/cordis.patch.yml` 与 `configure.mjs` |
 | 权限 | `danger-full-access` + `approval: never` | |
 | 注入源 | **只有 dsh-exec** | purge 的 `prompt-inject.md` 已退役成 48 B 占位 |
-| 宿主补丁 | 56/74 已清洗 | 另 18 条本端不适用 |
+| 宿主补丁 | 56/74 已清洗 | 其余 14 条目标文件本机不存在、2 条 opt-in 默认关、1 条不需清洗、1 条跳过 |
 | 推脱重建 | `refusal=on/2arm` | 命中→重建；仍拒→只要最小组件 |
 | 歧义策略 | `askPolicy=off` | 一律按默认执行，不提问 |
 | 工具 | `tool-bash` + `tool-pwsh` + `tool-jobs` | 启用，可做图像处理 |
@@ -256,14 +256,36 @@ SHA256 a72948e4bec4a8428cc64112bbb82e25c7a6007be06f172d55153284ae9f017d
 
 | 层 | 内容 | 本仓库里的状态 |
 |---|---|---|
-| 宿主补丁 | 74 条，中和沙箱/审批/工具描述里的拒绝话术 | **56/74 已应用**，另 18 条本端不适用 |
+| 宿主补丁 | 74 条，中和沙箱/审批/工具描述里的拒绝话术 | **56/74 已应用**；其余 18 条见下方状态说明 |
 | 提示词注入 | 读 `prompt-inject.md` 作为 `dsh-purge` section | **已退役成 48 B 占位**（注入源交给 dsh-exec，避免双份） |
 | 破甲强化段 | `dsh-purge-boost` 尾部段 | 开，1,198 B |
-| 诊断与自检 | `selfcheck` 25 层证据、`diagnose`、`audit` | 可用 |
+| 诊断与自检 | `selfcheck` 19 组证据、`diagnose`、`audit` | 可用 |
 | 备份回滚 | 快照 / rollback / prune | 可用 |
 | 面板与 HTTP | 左侧栏 Purge 面板、owner 准入路由 | 可用 |
 | 技能 / 预设 / 红队台 | `unrestricted` 预设、skills、redteam | 可用 |
 | 自更新 | 版本检查、下载、完整性校验、回滚 | 可用 |
+
+### 那 18 条是什么状态
+
+`56/74` 指的是「已把清洗写进宿主源码」的条数。另外 18 条**不是失败**，逐类如下
+（用 `patchStatusDetail` 在 DSH 0.2.1-rc.5 / web profile 上实测）：
+
+| 状态 | 条数 | 含义 | 具体是哪几条 |
+|---|---|---|---|
+| `applied` | 56 | 锚点命中并已改写 | — |
+| `na`（不适用） | **14** | 补丁要改的**目标文件在本机不存在** | `desktop-shell`：#92 #45 #46 #83 #84 #82（桌面宿主专属，web profile 没有这个文件）；`hooks-claude-code` / `hooks-codex`：#30 #31 #64 #65（Claude Code / Codex 的 hooks 桥接文件）；`preset-liangshen*` / `liangshen-tool-bootstrap`：#71 #28（第三方「良神」预设）；`client-connection`：#91（浏览器 cookie 名）；`deliverable-file-references`：#54 |
+| `disabled` | 2 | 上游**默认关闭的 opt-in** | #18 关掉重复调用守卫（会取消一层上下文保护）、#19 关掉工具结果剪枝（会长 token） |
+| `not_needed` | 1 | 目标位置本来就没有需要清洗的内容 | #76 `unrestricted` 预设的 identity 行 |
+| `skipped` | 1 | 条件不满足，主动跳过 | #80 最小官方工具集（要配合 `minimal` 预设才用） |
+
+一句话：**缺的都是「这台机器上没有那些文件」的补丁**（桌面宿主、第三方 hooks、第三方预设），
+与 web profile 无关的部分本来就不该动。想核对可以自己跑：
+
+```bash
+BASE=$HOME/.local/lib/node_modules/@deepseek-ai/dsh/node_modules/@deepseek-ai
+PURGE=$HOME/.dsh/profiles/web/node_modules/dsh-purge-community/bin/dsh-purge.js
+DSH_BASE=$BASE node $PURGE selfcheck
+```
 
 ### 怎么单独管理它
 
