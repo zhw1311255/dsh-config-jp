@@ -41,7 +41,13 @@ pkg.name ??= "dsh-profile-web";
 pkg.private ??= true;
 pkg.dsh ??= {};
 pkg.dsh.profile ??= {};
-pkg.dsh.profile.bundles ??= [];
+
+// bundles 由 dsh 自己初始化（dsh plugin add 首次会写入 @deepseek-ai/dsh-base 等）。
+// 这里绝不能凭空创建空数组，否则 base layer 挂不上，配置树里所有 entry 都会消失。
+if (!Array.isArray(pkg.dsh.profile.bundles)) {
+  console.log(`WARN  ${target} 里没有 dsh.profile.bundles，跳过（应由 dsh plugin add 初始化）`);
+  process.exit(0);
+}
 
 const before = [...pkg.dsh.profile.bundles];
 if (!pkg.dsh.profile.bundles.includes(REQUIRED_BUNDLE)) {
