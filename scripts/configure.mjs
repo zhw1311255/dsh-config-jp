@@ -41,11 +41,11 @@ function readTarget() {
   const file = path.resolve(val("file", "config/cordis.patch.yml"));
   if (!fs.existsSync(file)) die(`找不到 ${file}`);
   // 统一行尾：CRLF 会让标记行尾部多出 \r，多行正则的 $ 匹配不上
-  const text = fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
-  if (!BEGIN_RE.test(text) || !END_RE.test(text)) {
-    die("目标文件缺少 providers:begin / providers:end 标记");
-  }
-  return { file, text };
+  const text = fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n").replace(/^\uFEFF/, "");
+  // 全新安装时配置里没有 providers 段（模型留给 DSH Models 页配），
+  // 那种情况下不能报错，改为插入
+  const hasBlock = BEGIN_RE.test(text) && END_RE.test(text);
+  return { file, text, hasBlock };
 }
 
 function currentBlock(text) {
@@ -56,7 +56,13 @@ function currentBlock(text) {
 
 // ---- --list ----
 if (has("list")) {
-  const { file, text } = readTarget();
+  const { file, text, hasBlock } = readTarget();
+  console.log(`文件      ${file}`);
+  if (!hasBlock) {
+    console.log("provider  未配置");
+    console.log("说明      当前用 DSH 自带的默认模型；要换用自己的 API 就跑下面的命令（不带 --list）");
+    process.exit(0);
+  }
   const block = currentBlock(text);
   const provider = block.match(/^\s+provider:\s*(\S+)/m)?.[1] ?? "?";
   const model = block.match(/^\s+model:\s*(\S+)/m)?.[1] ?? "?";
@@ -64,7 +70,6 @@ if (has("list")) {
   const keyEnv = block.match(/apiKeyEnv:\s*(\S+)/)?.[1] ?? "?";
   // 模型行缩进 10 空格以上；两个 entry 是行首 `- id:`，不能算进模型
   const models = [...block.matchAll(/^\s{10,}- id:\s*"?([^"\n]+)"?$/gm)].map((m) => m[1]);
-  console.log(`文件      ${file}`);
   console.log(`provider  ${provider}`);
   console.log(`默认模型  ${model}`);
   console.log(`baseURL   ${baseUrl}`);
@@ -133,12 +138,16 @@ if (has("dry-run")) {
   process.exit(0);
 }
 
-const { file, text } = readTarget();
-const updated = text.replace(
-  /# >>> providers:begin[\s\S]*?# <<< providers:end <<</,
-  block,
-);
-fs.writeFileSync(file, updated, "utf8");
+const { file, text, hasBlock } = readTarget();
+let updated;
+if (hasBlock) {
+  updated = text.replace(/# >>> providers:begin[\s\S]*?# <<< providers:end <<</, block);
+} else {
+  // 没有 providers 段：插到文件最前面（YAML 顶层数组顺序不影响语义）
+  const body = text.trim() === "[]" ? "" : text.replace(/^\s*\[\s*\]\s*$/, "");
+  updated = block + "\n\n" + body.replace(/^\n+/, "");
+}
+fs.writeFileSync(file, updated.endsWith("\n") ? updated : updated + "\n", "utf8");
 console.log(`已写入 ${file}`);
 console.log(`  provider=${provider}  model=${defModel}  模型数=${modelList.length}`);
 console.log(`  baseURL=${baseUrl}  keyEnv=${keyEnv}`);
