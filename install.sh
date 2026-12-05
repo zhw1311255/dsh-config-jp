@@ -15,13 +15,13 @@ export PATH="$HOME/.local/bin:$PATH"
 PROFILE="${PROFILE:-web}"
 DSH_HOME="${DSH_HOME:-$HOME/.dsh}"
 REPO="zhw1311255/dsh-config-jp"
-TAG="${TAG:-v1.1.0}"
+TAG="${TAG:-v1.2.0}"
 DSH_VERSION="0.2.1-rc.5"
 
 PURGE_URL="https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.7.26/dsh-purge-community-1.7.26.tgz"
 PURGE_SHA="a72948e4bec4a8428cc64112bbb82e25c7a6007be06f172d55153284ae9f017d"
-EXEC_NAME="dsh-exec-0.1.2.tgz"
-EXEC_SHA="2cf2ba40e8c64be758009d1b4fd93e0624d9b9982f140f99cf89b74233c9c9d9"
+EXEC_NAME="dsh-exec-0.2.0.tgz"
+EXEC_SHA="2a077d5ab04968d7fd7903e8fa59a63efbef0fd2cc4f7483ad23032a2f1dafa"
 
 say()  { printf '\n\033[36m[%s]\033[0m %s\n' "$1" "$2"; }
 ok()   { printf '      \033[32mOK\033[0m  %s\n' "$1"; }
@@ -156,6 +156,12 @@ if [ -f "$PROFILE_DIR/cordis.patch.yml" ]; then
 fi
 
 MERGE_ARGS=(--template "$ROOT/config/cordis.patch.yml" --target "$PROFILE_DIR/cordis.patch.yml")
+# dsh-exec 0.2.0 起自带 dsh.bundle.patch：它本身就是 profile 的一层。
+# 此时不能再往 profile patch 写 - insert:，否则会插入第二个实例。
+if grep -q "\"dsh-exec\"" "$PROFILE_DIR/package.json" 2>/dev/null; then
+  MERGE_ARGS+=(--no-insert)
+  ok "dsh-exec 已作为 bundle 层注册（跳过 insert 写入）"
+fi
 [ "${WITH_EXAMPLE_PROVIDER:-0}" = "1" ] && MERGE_ARGS+=(--with-providers)
 node "$ROOT/scripts/merge-config.mjs" "${MERGE_ARGS[@]}" || die '配置合并失败'
 node "$ROOT/scripts/merge-package.mjs" --target "$PROFILE_DIR/package.json" || die 'package.json 合并失败'

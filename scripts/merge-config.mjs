@@ -131,6 +131,7 @@ for (const b of targetEntries) {
 
 // 1) 用户已有条目原样保留
 const out = [];
+let skippedInsert = false;
 for (const b of targetEntries) {
   const id = entryId(b);
   if (id === "__insert__") continue; // 旧的 insert 用模板替换
@@ -144,8 +145,10 @@ for (const [id, block] of tplById) {
 }
 out.push(...added);
 
-// 3) insert 块（dsh-exec）始终以模板为准
-if (tplInsert) out.push(tplInsert);
+// 3) insert 块（dsh-exec）
+// bundle 模式（dsh-exec 自带 dsh.bundle.patch）下不能再写 insert，否则会插入第二个实例
+if (tplInsert && !has("no-insert")) out.push(tplInsert);
+else if (tplInsert) skippedInsert = true;
 
 // 4) providers 段：显式要为模板示例；否则沿用目标里已有的（用户自己配的）
 let providers = null;
@@ -172,5 +175,5 @@ const kept = [...targetById.keys()];
 console.log(`已合并 -> ${targetPath}`);
 console.log(`  保留用户条目 ${kept.length} 个${kept.length ? ": " + kept.slice(0, 6).join(", ") + (kept.length > 6 ? " …" : "") : ""}`);
 console.log(`  新增插件条目 ${added.length} 个${added.length ? ": " + added.map((b) => entryId(b)).join(", ") : ""}`);
-console.log(`  dsh-exec insert: ${tplInsert ? "已写入（以模板为准）" : "模板缺失"}`);
+console.log(`  dsh-exec insert: ${skippedInsert ? "已跳过（dsh-exec 自带 bundle 层）" : tplInsert ? "已写入（以模板为准）" : "模板缺失"}`);
 console.log(`  providers 段: ${has("with-providers") ? "按示例写入" : providers ? "保留你已有的（未改动）" : "无（用 DSH Models 页配你自己的模型）"}`);
