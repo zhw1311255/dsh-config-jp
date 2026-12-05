@@ -55,7 +55,7 @@ loopback / bind address / `trustedHosts` 白名单。经 Cloudflare 隧道访问
   name: '@deepseek-ai/dsh-client-connection'
   config:
     trustedHosts:
-      - your-domain.trycloudflare.com
+      - your-host.example.com
 ```
 
 改完**必须重启**（entry 在 apply 阶段读一次）。

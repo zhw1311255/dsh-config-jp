@@ -82,7 +82,7 @@ bash install.sh        # 幂等：已有条目一律不覆盖
   name: '@deepseek-ai/dsh-client-connection'
   config:
     trustedHosts:
-      - <当前 trycloudflare 域名>
+      - <你的公网域名>
 ```
 
 一条命令做完全部（杀旧进程 → 起 dsh → 起隧道 → 同步白名单 → 重启 → 验证 → 打印 URL）：

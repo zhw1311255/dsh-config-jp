@@ -10,7 +10,7 @@
 param(
   [ValidateSet('desktop','web')][string]$Profile = 'desktop',
   [string]$DshHome = (Join-Path $env:USERPROFILE '.dsh'),
-  [string]$Tag = 'v1.4.1',
+  [string]$Tag = 'v1.5.0',
   [string]$DshVersion = '0.2.1-rc.5'
 )
 
@@ -140,8 +140,8 @@ Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 Write-Host "`n部署完成" -ForegroundColor Green
 Write-Host "`n下一步："
 Write-Host "  1) 写密钥到 $DshHome\.env（本脚本不处理）"
-Write-Host '       WB2API_KEY=sk-...'
-Write-Host '       QORDER_KEY=...'
+Write-Host '       OPENAI_API_KEY=sk-...'
+Write-Host '       （变量名与 provider 的 apiKeyEnv 一致）'
 Write-Host "  2) 重启 DSH"
 Write-Host "  3) 宿主补丁（可选）：.\scripts\purge.ps1 apply $Profile   然后重启"
 Write-Host '  4) 公网域名访问时，把域名加进 cordis.patch.yml 的 trustedHosts（见 README 第五章）'

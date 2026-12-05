@@ -91,6 +91,6 @@ Write-Ok '两个 entry 已生效'
 
 Write-Host "`n完成" -ForegroundColor Green
 Write-Host '下一步：'
-Write-Host '  1) 确认 ~/.dsh/.env 里有 WB2API_KEY / QORDER_KEY（本脚本不写密钥）'
+Write-Host '  1) 确认 ~/.dsh/.env 里有你 provider 的 API key（本脚本不写密钥）'
 Write-Host '  2) 重启 DSH'
 Write-Host '  3) 宿主补丁可选：purge 面板点「应用」后重启'

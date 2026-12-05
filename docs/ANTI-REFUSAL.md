@@ -85,7 +85,7 @@ node scripts/refusal-report.mjs --days 30
 
 | 环境 | 窗口 | 会话 | 助手正文 | 硬拒绝 | 审计事件 |
 |---|---|---|---|---|---|
-| 香港服务器 | 30 天 | 38 | 329 | **0（0.00%）** | retry 1 / exhausted 0 / partial 1 |
+| 实测环境 | 30 天 | 38 | 329 | **0（0.00%）** | retry 1 / exhausted 0 / partial 1 |
 
 样本 < 50 条正文时只当参考，不要下结论。
 

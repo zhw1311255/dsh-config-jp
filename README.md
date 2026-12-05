@@ -1,10 +1,34 @@
 # dsh-config-jp
 
-DSH **分离版**部署的复现配置与运维手册：官方 `dsh-purge-community` + 独立 `dsh-exec`。
+**DSH（DeepSeek Harness）插件部署工程：官方 `dsh-purge-community` + 轻量执行层 `dsh-exec`。**
 
-一套仓库覆盖 Linux 与 Windows，含一键安装、验收、重启、卸载、purge 专项管理。
+一条命令完成安装与配置合并；Linux 与 Windows 双平台；自带验收脚本、只读状态面板与卸载工具。
+把"装了插件却不生效""改了配置没反应""重启后隧道失联"这些反复出现的问题收敛成可检索的文档。
 
-不是快照：这份仓库记录的是"从一台干净的 Ubuntu 机器到能用"的完整路径，包含每一步命令、配置来源、以及和另一种形态（合并版）的取舍对比。
+`MIT` 许可（见 [LICENSE](LICENSE)）。
+
+## 它解决什么
+
+| 能力 | 说明 |
+|---|---|
+| 一键安装 | `bash install.sh` / `.\install.ps1`；缺 pnpm 与 DSH 会自动补齐，全局目录不可写时自动切 `~/.local` |
+| **保留式配置合并** | 只追加插件条目，**不动你的 provider / 模型设置**；重复安装幂等 |
+| 双 SHA-256 校验 | purge 与 dsh-exec 两个包都校验；常量长度也自检（防抄错一位） |
+| 八组验收 | `verify.sh`：bundles / 配置树 / 执行环境 / 运行时开关 / 注入源 / 宿主补丁 / 运行状态 |
+| 状态面板 | `/dsh-exec`：生效开关、最近 7 天拒绝率、层状态，零前端构建 |
+| 可卸载 | 含会话记录；`--keep-data` 只删程序 |
+
+## 兼容性
+
+| 组件 | 版本 | 来源 |
+|---|---|---|
+| DSH | `0.2.1-rc.5`（声明 `>=0.2.1-rc.1 <0.3.0`） | npm |
+| dsh-purge-community | `1.7.26`（上游最新） | 上游 Release，SHA-256 与上游 `SHA256SUMS.txt` 一致 |
+| dsh-exec | `0.4.1` | 本仓库 Release |
+
+上游发布新版本后，用 `bash scripts/purge.sh install` 重新装一遍即可（脚本会校验 SHA-256）。
+升级后**务必**确认 `dsh-purge-community` 仍在 profile 的 `bundles` 里——
+`dsh plugin add` 只在首次登记，漏了会导致插件不加载（详见 docs/TROUBLESHOOT）。
 
 ---
 
@@ -90,8 +114,7 @@ cd dsh-config-jp
 ```bash
 # 1) 写密钥（脚本不碰）
 cat > ~/.dsh/.env <<'EOF'
-WB2API_KEY=sk-...
-QORDER_KEY=...
+OPENAI_API_KEY=sk-...
 EOF
 chmod 600 ~/.dsh/.env
 
@@ -116,18 +139,15 @@ bash scripts/purge.sh apply web
 | 需要自己的 API key | 密钥不随仓库分发（正确做法） | 对方自己填 `~/.dsh/.env` |
 | 宿主补丁要手动 apply | 不改宿主文件是刻意的安全边界 | 对方跑 `scripts/purge.sh apply` |
 
-### 想让任何人一键用，需要做三件事
+### 想让任何人一键用，需要满足三点
 
-1. **把仓库改成 public**（或者接受只有受邀者能用）：
+1. **仓库公开**（或给对方 collaborator 权限）
+2. **Release 资产可匿名下载**：
    ```bash
-   gh repo edit zhw1311255/dsh-config-jp --visibility public --accept-visibility-change-consequences
+   curl -sIL https://github.com/<owner>/<repo>/releases/download/<tag>/dsh-exec-<版本>.tgz | head -1
    ```
-2. **确认 Release 资产可匿名下载**（public 仓库的 Release 才支持）：
-   ```bash
-   curl -sIL https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.4.1/dsh-exec-0.4.1.tgz | head -1
-   ```
-   期望 `HTTP/2 302` 或 `200`，而不是 `404`。
-3. 对方只需要 `git clone` + `bash install.sh` + 填自己的 key。
+   期望 `302` 或 `200`，而不是 `404`
+3. **对方自备 API key**（密钥不进仓库，`.gitignore` 已拦 `.env` / `*.pem` / `*.tgz`）
 
 ### 一句话回答
 
@@ -145,9 +165,9 @@ Node 22.23.5  +  npm 10.9.9  +  pnpm 12.26.0
 PowerShell 7.7.0（pwsh）
 DSH 0.2.1-rc.5
 
-两个插件（与香港服务器一致）：
+两个插件：
   dsh-purge-community 1.7.26   ← GitHub 官方原版
-  dsh-exec.3.0    ← zhw1311255/dsh-inject 的独立插件（自带 bundle 层）
+  dsh-exec            0.4.1    ← zhw1311255/dsh-inject 的独立插件（自带 bundle 层）
 
 Python 图像底座：Pillow 10.2.0 + OpenCV 5.1.0
 ```
@@ -157,8 +177,8 @@ Python 图像底座：Pillow 10.2.0 + OpenCV 5.1.0
 | 项 | 值 | 说明 |
 |---|---|---|
 | profile | `web` | Linux 上是 `web`，`desktop` 被 Electron 独占 |
-| 默认模型 | `cn:auto` | 路由型，遇拒绝自动换模型 |
-| provider | `workbuddy` | `127.0.0.1:7863/v1`，52 个模型 |
+| 默认模型 | 由使用者决定 | 安装**不写** provider；在 DSH 的 Models 页配置，或跑 `configure.mjs` |
+| provider | 由使用者决定 | 中立的 OpenAI 兼容示例见 `config/cordis.patch.yml` 与 `configure.mjs` |
 | 权限 | `danger-full-access` + `approval: never` | |
 | 注入源 | **只有 dsh-exec** | purge 的 `prompt-inject.md` 已退役成 48 B 占位 |
 | 宿主补丁 | 56/74 已清洗 | 另 18 条本端不适用 |
@@ -377,7 +397,7 @@ sudo apt-get install -y python3-pil python3-opencv   # 系统包（推荐）
 | **插件机制** | **完全无关**。dsh-exec 只用两个宿主公开接口：`systemPrompt.section()` 注入、`llm/stream` 钩子拦截。换成 GPT / Claude / Qwen / 本地 Ollama / 自己的反代，机制都照常工作。 |
 | **注入内容** | **无关**。payload 是纯文本规则（判型、代价分档、四关、规模阈值），发给任何模型都成立。 |
 | **推脱检测** | **无关**。基于输出文本的正则（中英双语），不看模型类型。 |
-| **provider 配置** | **有关**。仓库里的 `config/cordis.patch.yml` 带的是**我方示例**（`workbuddy` → `127.0.0.1:7863`、52 个模型 id）。客户用别的 API 必须改这一段，否则会报「模型不存在」。 |
+| **provider 配置** | **有关**。安装默认不写 provider；仓库里只有一份中立的 OpenAI 兼容示例（`openai` / `gpt-4o-mini`）。用别的 API 时跑 `configure.mjs` 改写这一段，或用 `WITH_EXAMPLE_PROVIDER=1` 写入示例。 |
 
 所以准确说法是：**插件可以直接装到任何 DSH 上；配置里的 provider 段必须换成客户自己的。**
 
@@ -552,8 +572,7 @@ bash scripts/bootstrap.sh ./dsh-exec-0.4.1.tgz ./official-purge.tgz
 
 ```bash
 cat > ~/.dsh/.env <<'EOF'
-WB2API_KEY=sk-...
-QORDER_KEY=...
+OPENAI_API_KEY=sk-...
 EOF
 chmod 600 ~/.dsh/.env
 ```
@@ -596,8 +615,7 @@ Windows 上用 PowerShell 脚本（与 Linux 的 `bootstrap.sh` 一一对应）�
 
 # 3) 写密钥（脚本不处理）
 notepad "$env:USERPROFILE\.dsh\.env"
-#   WB2API_KEY=sk-...
-#   QORDER_KEY=...
+#   OPENAI_API_KEY=sk-...
 
 # 4) 启动（可选同时拉远程隧道）
 .\scripts\start.ps1 -Profile desktop
@@ -654,7 +672,7 @@ JSON
 
 ## 五、隧道与 trustedHosts（最容易踩的坑）
 
-`start-web.sh` 用的是 Cloudflare **临时域名**（`*.trycloudflare.com`），每次启动会变。
+`start-web.sh` 用的是 Cloudflare **临时隧道域名**，每次启动都会变。
 
 手机端点"添加工作区"会调用 `directoryPicker/list`。DSH 的 `isTrustedApiRequest` 只信任 loopback / bind address / `trustedHosts` 白名单。域名变了必须同步改 `cordis.patch.yml`：
 
@@ -663,7 +681,7 @@ JSON
   name: '@deepseek-ai/dsh-client-connection'
   config:
     trustedHosts:
-      - <新的 trycloudflare 域名>
+      - <你的公网域名>
 ```
 
 否则手机端报 `directoryPicker/list: HTTP 403`。
@@ -671,7 +689,7 @@ JSON
 本机 SSH 隧道（模型代理，方案 A）：
 
 ```powershell
-ssh -N -R 7863:127.0.0.1:7863 -R 7864:127.0.0.1:7864 `
+ssh -N -R 8080:127.0.0.1:8080 `
   -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 `
   -i "$env:USERPROFILE\.ssh\id_ed25519" <user>@<your-server-ip>
 ```

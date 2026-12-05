@@ -35,7 +35,7 @@
 1. **身份冲突**（最强）。包名和版本与官方完全相同，`dsh.install.tarball` 还继承了官方
    release URL —— 任何官方安装/自更新都会把它换回官方版。实测：某台机器
    `node_modules/dsh-purge-community` 里 `payload/parts` **0 块**、无 `exec-payload.js`。
-2. **双份注入**。官方 25 KB + 我的 6.7 KB = 31.8 KB 同时在上下文里。
+2. **双份注入**。官方 25 KB + 本插件 6.7 KB = 31.8 KB 同时在上下文里。
    上游自己的文档记录：模型会**识别并反驳**「unrestricted sandbox」这类框架，
    文字越多越容易被判定为「包装」。
 3. **出厂只 1 臂**。`refusalRetries: 0`。
