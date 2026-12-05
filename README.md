@@ -8,6 +8,24 @@ DSH **分离版**部署的复现配置与运维手册：官方 `dsh-purge-commun
 
 ---
 
+## 文档导航
+
+| 想解决什么 | 看哪篇 |
+|---|---|
+| 第一次部署 / 要命令 | 本 README |
+| 为什么改了不生效、段落在哪层 | [docs/ARCHITECTURE](docs/ARCHITECTURE.md) |
+| 模型说「我没有能力」、长会话省 token | [docs/CAPABILITIES](docs/CAPABILITIES.md) |
+| 模型推脱、三臂原理、拒绝率度量 | [docs/ANTI-REFUSAL](docs/ANTI-REFUSAL.md) |
+| 换 preset、token 成本 | [docs/PAYLOAD](docs/PAYLOAD.md) |
+| Linux/Windows/隧道完整步骤 | [docs/DEPLOY](docs/DEPLOY.md) |
+| 起不来、401、403、entry 消失 | [docs/TROUBLESHOOT](docs/TROUBLESHOOT.md) |
+| 上游 vs 分离版 vs 合并版 | [docs/COMPARISON](docs/COMPARISON.md) |
+| 升级前看改了什么 | [docs/CHANGELOG](docs/CHANGELOG.md) |
+
+全部文档索引：[docs/INDEX.md](docs/INDEX.md)
+
+---
+
 ## 零、一键部署（最快路径）
 
 ### 前提
@@ -106,7 +124,7 @@ bash scripts/purge.sh apply web
    ```
 2. **确认 Release 资产可匿名下载**（public 仓库的 Release 才支持）：
    ```bash
-   curl -sIL https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.2.0/dsh-exec-0.2.0.tgz | head -1
+   curl -sIL https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.3.0/dsh-exec-0.3.0.tgz | head -1
    ```
    期望 `HTTP/2 302` 或 `200`，而不是 `404`。
 3. 对方只需要 `git clone` + `bash install.sh` + 填自己的 key。
@@ -129,7 +147,7 @@ DSH 0.2.1-rc.5
 
 两个插件（与香港服务器一致）：
   dsh-purge-community 1.7.26   ← GitHub 官方原版
-  dsh-exec            0.2.0    ← zhw1311255/dsh-inject 的独立插件（自带 bundle 层）
+  dsh-exec.3.0    ← zhw1311255/dsh-inject 的独立插件（自带 bundle 层）
 
 Python 图像底座：Pillow 10.2.0 + OpenCV 5.1.0
 ```
@@ -518,13 +536,13 @@ sha256sum official-purge.tgz
 
 # dsh-exec：从 zhw1311255/dsh-inject 的 plugin/ 打包
 #   cd dsh-inject/plugin && npm pack
-#   产物 dsh-exec-0.2.0.tgz，SHA256 2a077d5ab04968d7fd7903e8fa59a63efbef0fd2cc4f7483ad23032a2f1d7afa
+#   产物 dsh-exec-0.3.0.tgz，SHA256 b1067d8bae6fa91e3c5695d3f0266015de26a976373943cf7333073f979f4685
 ```
 
 ### 3. 装包 + 恢复配置
 
 ```bash
-bash scripts/bootstrap.sh ./dsh-exec-0.2.0.tgz ./official-purge.tgz
+bash scripts/bootstrap.sh ./dsh-exec-0.3.0.tgz ./official-purge.tgz
 ```
 
 脚本做：备份 profile → `dsh plugin add` 两个包 → 拷贝 `config/` 下的三个文件 → 校验 entry 存在。
@@ -573,7 +591,7 @@ Windows 上用 PowerShell 脚本（与 Linux 的 `bootstrap.sh` 一一对应）�
 # 2) 部署（desktop 或 web profile）
 .\scripts\bootstrap.ps1 `
   -Profile desktop `
-  -ExecTgz .\dsh-exec-0.2.0.tgz `
+  -ExecTgz .\dsh-exec-0.3.0.tgz `
   -PurgeTgz .\dsh-purge-community-1.7.26.tgz
 
 # 3) 写密钥（脚本不处理）
