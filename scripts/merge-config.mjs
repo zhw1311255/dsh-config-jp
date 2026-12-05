@@ -134,7 +134,9 @@ const out = [];
 let skippedInsert = false;
 for (const b of targetEntries) {
   const id = entryId(b);
-  if (id === "__insert__") continue; // 旧的 insert 用模板替换
+    // 只丢掉「插 dsh-exec」的旧 insert（bundle 层已接管，保留会插两个实例）；
+    // 其它插件的 insert 块必须原样保留，否则会误删用户配置（复查发现的 bug）。
+    if (id === "__insert__" && /id:\s*['"]?dsh-exec['"]?\s*$/m.test(b)) continue;
   out.push(b);
 }
 

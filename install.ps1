@@ -10,7 +10,7 @@
 param(
   [ValidateSet('desktop','web')][string]$Profile = 'desktop',
   [string]$DshHome = (Join-Path $env:USERPROFILE '.dsh'),
-  [string]$Tag = 'v1.4.0',
+  [string]$Tag = 'v1.4.1',
   [string]$DshVersion = '0.2.1-rc.5'
 )
 
@@ -19,8 +19,8 @@ $ErrorActionPreference = 'Stop'
 $Repo      = 'zhw1311255/dsh-config-jp'
 $PurgeUrl  = 'https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.7.26/dsh-purge-community-1.7.26.tgz'
 $PurgeSha  = 'a72948e4bec4a8428cc64112bbb82e25c7a6007be06f172d55153284ae9f017d'
-$ExecName  = 'dsh-exec-0.4.0.tgz'
-$ExecSha   = '0b5a3dc7ad314af5905ef170135ac0dbe23e8b27390f4cf1a9ca0cf368c170a9'
+$ExecName  = 'dsh-exec-0.4.1.tgz'
+$ExecSha   = '13c6afdc9734cdc5ba2f6fe16505f3052656ef36fb8489d65356042512fd78f6'
 
 function Say($n, $m)  { Write-Host "`n[$n] $m" -ForegroundColor Cyan }
 function Ok($m)       { Write-Host "      OK  $m" -ForegroundColor Green }

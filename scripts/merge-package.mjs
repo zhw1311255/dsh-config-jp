@@ -25,7 +25,11 @@ const expandHome = (p) => (p.startsWith("~") ? path.join(os.homedir(), p.slice(1
 if (!val("target")) die("缺少 --target（profile 的 package.json）");
 const target = path.resolve(expandHome(val("target")));
 
-const REQUIRED_BUNDLE = "dsh-purge-community";
+// 必须进 bundles 的包：dsh-purge-community（purge 主体）与 dsh-exec（0.4+ 自带 bundle 层）。
+// 踩过的坑：dsh plugin add 只在**首次**安装时登记 bundles；0.1.x 的 dsh-exec 没有 bundle 字段，
+// 之后升级到 0.4.x 只更新 dependencies，bundles 一直是缺的 → 插件根本不加载，
+// 表现为「装了插件但模型照旧」。所以这里每次都补。
+const REQUIRED_BUNDLES = ["dsh-purge-community", "dsh-exec"];
 const PLUGIN_DEPS = ["dsh-exec", "dsh-purge-community"];
 
 let pkg = {};
@@ -50,8 +54,12 @@ if (!Array.isArray(pkg.dsh.profile.bundles)) {
 }
 
 const before = [...pkg.dsh.profile.bundles];
-if (!pkg.dsh.profile.bundles.includes(REQUIRED_BUNDLE)) {
-  pkg.dsh.profile.bundles.push(REQUIRED_BUNDLE);
+const addedBundles = [];
+for (const name of REQUIRED_BUNDLES) {
+  if (!pkg.dsh.profile.bundles.includes(name)) {
+    pkg.dsh.profile.bundles.push(name);
+    addedBundles.push(name);
+  }
 }
 
 // dependencies 只补缺失的键，绝不删除已有项
@@ -70,7 +78,7 @@ if (fs.existsSync(target)) {
 fs.writeFileSync(target, JSON.stringify(pkg, null, 2) + "\n", "utf8");
 
 console.log(`已合并 -> ${target}`);
-console.log(`  bundles: ${before.length} → ${pkg.dsh.profile.bundles.length}${before.includes(REQUIRED_BUNDLE) ? "（已存在）" : "（新增 " + REQUIRED_BUNDLE + "）"}`);
+console.log(`  bundles: ${before.length} → ${pkg.dsh.profile.bundles.length}${addedBundles.length ? "（新增 " + addedBundles.join(", ") + "）" : "（已齐）"}`);
 console.log(`  dependencies 保留 ${depKeys.length} 项`);
 if (missingDeps.length) {
   console.log(`  WARN 缺少依赖键: ${missingDeps.join(", ")}（通常由 dsh plugin add 写入；若缺失请重跑安装）`);

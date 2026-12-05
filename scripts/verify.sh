@@ -27,6 +27,16 @@ if [ -d "$PURGE_DIR" ]; then ok "purge 已安装 ($(ver "$PURGE_DIR/package.json
 EXEC_DIR="$DSH_HOME/profiles/$PROFILE/node_modules/dsh-exec"
 if [ -d "$EXEC_DIR" ]; then ok "dsh-exec 已安装 ($(ver "$EXEC_DIR/package.json"))"; else no "dsh-exec 未安装"; fi
 
+echo "[2a] bundles（依赖里有 ≠ 会加载）"
+PKG="$DSH_HOME/profiles/$PROFILE/package.json"
+if [ -f "$PKG" ]; then
+  for b in dsh-purge-community dsh-exec; do
+    if grep -q "\"$b\"" "$PKG"; then ok "bundles 含 $b"; else no "bundles 缺 $b → 插件不会加载"; fi
+  done
+else
+  wr "找不到 profile package.json"
+fi
+
 echo "[2] 配置树"
 TREE=$(mktemp)
 if dsh --profile "$PROFILE" --dump-config > "$TREE" 2>/dev/null; then

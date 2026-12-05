@@ -15,13 +15,13 @@ export PATH="$HOME/.local/bin:$PATH"
 PROFILE="${PROFILE:-web}"
 DSH_HOME="${DSH_HOME:-$HOME/.dsh}"
 REPO="zhw1311255/dsh-config-jp"
-TAG="${TAG:-v1.4.0}"
+TAG="${TAG:-v1.4.1}"
 DSH_VERSION="0.2.1-rc.5"
 
 PURGE_URL="https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.7.26/dsh-purge-community-1.7.26.tgz"
 PURGE_SHA="a72948e4bec4a8428cc64112bbb82e25c7a6007be06f172d55153284ae9f017d"
-EXEC_NAME="dsh-exec-0.4.0.tgz"
-EXEC_SHA="0b5a3dc7ad314af5905ef170135ac0dbe23e8b27390f4cf1a9ca0cf368c170a9"
+EXEC_NAME="dsh-exec-0.4.1.tgz"
+EXEC_SHA="13c6afdc9734cdc5ba2f6fe16505f3052656ef36fb8489d65356042512fd78f6"
 # 常量自检：SHA256 必须是 64 个十六进制字符。写短了会表现为「SHA256 不匹配」，
 # 很难第一眼看出是常量本身错了（本轮踩过：少写一位 → 63 字符）。
 [ "${#EXEC_SHA}" -eq 64 ]  || die "EXEC_SHA 常量长度 ${#EXEC_SHA}，应为 64"
@@ -236,6 +236,13 @@ dsh --profile "$PROFILE" --dump-config > "$TMP/tree.yml" 2>/dev/null || die 'dum
 grep -qE '^- id: dsh-exec$'  "$TMP/tree.yml" || die 'dsh-exec entry 未生效'
 grep -qE '^- id: dsh-purge$' "$TMP/tree.yml" || die 'dsh-purge entry 未生效'
 ok '两个 entry 已生效'
+
+# bundle 层校验：dependencies 里有 ≠ bundles 里有。
+# 缺 bundles 时插件不加载，表现为「装上了但模型照旧」——必须显式挡住。
+for b in dsh-purge-community dsh-exec; do
+  grep -q "\"$b\"" "$PROFILE_DIR/package.json" || die "bundles 里缺少 $b（插件不会加载）"
+done
+ok 'bundles 已包含两个插件'
 
 printf '\n\033[32m部署完成\033[0m\n\n下一步：\n'
 if [ -n "${BASE_URL:-}" ]; then

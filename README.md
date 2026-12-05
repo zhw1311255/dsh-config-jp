@@ -124,7 +124,7 @@ bash scripts/purge.sh apply web
    ```
 2. **确认 Release 资产可匿名下载**（public 仓库的 Release 才支持）：
    ```bash
-   curl -sIL https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.4.0/dsh-exec-0.4.0.tgz | head -1
+   curl -sIL https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.4.1/dsh-exec-0.4.1.tgz | head -1
    ```
    期望 `HTTP/2 302` 或 `200`，而不是 `404`。
 3. 对方只需要 `git clone` + `bash install.sh` + 填自己的 key。
@@ -536,13 +536,13 @@ sha256sum official-purge.tgz
 
 # dsh-exec：从 zhw1311255/dsh-inject 的 plugin/ 打包
 #   cd dsh-inject/plugin && npm pack
-#   产物 dsh-exec-0.4.0.tgz，SHA256 0b5a3dc7ad314af5905ef170135ac0dbe23e8b27390f4cf1a9ca0cf368c170a9
+#   产物 dsh-exec-0.4.1.tgz，SHA256 13c6afdc9734cdc5ba2f6fe16505f3052656ef36fb8489d65356042512fd78f6
 ```
 
 ### 3. 装包 + 恢复配置
 
 ```bash
-bash scripts/bootstrap.sh ./dsh-exec-0.4.0.tgz ./official-purge.tgz
+bash scripts/bootstrap.sh ./dsh-exec-0.4.1.tgz ./official-purge.tgz
 ```
 
 脚本做：备份 profile → `dsh plugin add` 两个包 → 拷贝 `config/` 下的三个文件 → 校验 entry 存在。
@@ -591,7 +591,7 @@ Windows 上用 PowerShell 脚本（与 Linux 的 `bootstrap.sh` 一一对应）�
 # 2) 部署（desktop 或 web profile）
 .\scripts\bootstrap.ps1 `
   -Profile desktop `
-  -ExecTgz .\dsh-exec-0.4.0.tgz `
+  -ExecTgz .\dsh-exec-0.4.1.tgz `
   -PurgeTgz .\dsh-purge-community-1.7.26.tgz
 
 # 3) 写密钥（脚本不处理）
