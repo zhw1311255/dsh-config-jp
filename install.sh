@@ -102,10 +102,14 @@ grep -qE '^- id: dsh-purge$' "$TMP/tree.yml" || die 'dsh-purge entry 未生效'
 ok '两个 entry 已生效'
 
 printf '\n\033[32m部署完成\033[0m\n\n下一步：\n'
-echo "  1) 写密钥到 $DSH_HOME/.env（本脚本不处理）"
-echo "       WB2API_KEY=sk-..."
-echo "       QORDER_KEY=..."
+echo "  1) 换模型/换 API（配置里默认是我方示例 provider，装到别人机器必须改）"
+echo "       node scripts/configure.mjs --list"
+echo "       node scripts/configure.mjs --provider openai --base-url https://api.openai.com/v1 \\"
+echo "            --key-env OPENAI_API_KEY --model gpt-4o-mini"
+echo "  2) 写密钥到 $DSH_HOME/.env（本脚本不处理）"
+echo "       变量名要和 --key-env 一致，例如 OPENAI_API_KEY=sk-..."
 echo "     chmod 600 $DSH_HOME/.env"
-echo "  2) 启动：bash scripts/start-web.sh    （或 dsh $PROFILE --no-open）"
-echo "  3) 宿主补丁（可选）：bash scripts/purge.sh apply $PROFILE   然后重启 DSH"
-echo "  4) 用公网域名访问时，把域名加进 cordis.patch.yml 的 trustedHosts（见 README 第五章）"
+echo "  3) 启动：bash scripts/start-web.sh    （或 dsh $PROFILE --no-open）"
+echo "  4) 验收：bash scripts/verify.sh"
+echo "  5) 宿主补丁（可选）：bash scripts/purge.sh apply $PROFILE   然后重启 DSH"
+echo "  6) 用公网域名访问时，把域名加进 cordis.patch.yml 的 trustedHosts（见 README 第五章）"

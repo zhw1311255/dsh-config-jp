@@ -1,5 +1,6 @@
 # dsh-exec standalone + official purge · JP server
 # 从本地 desktop profile 同步：provider 全量模型 + 权限 + 默认模型
+# >>> providers:begin — 这一段由 scripts/configure.mjs 替换，别手改标记 >>>
 - id: agent-default-model
   name: '@deepseek-ai/dsh-agent-default-model'
   config:
@@ -289,6 +290,8 @@
             contextWindow: 200000
             maxTokens: 32000
             input: [ text ]
+# <<< providers:end <<<
+
 - id: sandbox-policy
   name: '@deepseek-ai/dsh-sandbox-policy'
   config:

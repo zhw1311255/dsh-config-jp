@@ -280,6 +280,106 @@ sudo apt-get install -y python3-pil python3-opencv   # 系统包（推荐）
 
 ---
 
+## 一·补三、换模型 / 换 API（插件通用，配置要改）
+
+### 结论先说
+
+| 层 | 与模型/API 的关系 |
+|---|---|
+| **插件机制** | **完全无关**。dsh-exec 只用两个宿主公开接口：`systemPrompt.section()` 注入、`llm/stream` 钩子拦截。换成 GPT / Claude / Qwen / 本地 Ollama / 自己的反代，机制都照常工作。 |
+| **注入内容** | **无关**。payload 是纯文本规则（判型、代价分档、四关、规模阈值），发给任何模型都成立。 |
+| **推脱检测** | **无关**。基于输出文本的正则（中英双语），不看模型类型。 |
+| **provider 配置** | **有关**。仓库里的 `config/cordis.patch.yml` 带的是**我方示例**（`workbuddy` → `127.0.0.1:7863`、52 个模型 id）。客户用别的 API 必须改这一段，否则会报「模型不存在」。 |
+
+所以准确说法是：**插件可以直接装到任何 DSH 上；配置里的 provider 段必须换成客户自己的。**
+
+### 一条命令换掉
+
+```bash
+# 看当前配的是什么
+node scripts/configure.mjs --list
+
+# 换成 OpenAI
+node scripts/configure.mjs \
+  --provider openai \
+  --base-url https://api.openai.com/v1 \
+  --key-env OPENAI_API_KEY \
+  --model gpt-4o-mini \
+  --models "gpt-4o-mini,gpt-4o"
+
+# 换成 DeepSeek 官方
+node scripts/configure.mjs \
+  --provider deepseek \
+  --base-url https://api.deepseek.com/v1 \
+  --key-env DEEPSEEK_API_KEY \
+  --model deepseek-chat
+
+# 换成本地 Ollama
+node scripts/configure.mjs \
+  --provider ollama \
+  --base-url http://127.0.0.1:11434/v1 \
+  --key-env OLLAMA_KEY \
+  --model llama3.1
+
+# 换成自己的反代（任何 OpenAI 兼容接口）
+node scripts/configure.mjs \
+  --provider myrelay \
+  --base-url http://127.0.0.1:9000/v1 \
+  --key-env MY_RELAY_KEY \
+  --model my-model
+```
+
+Windows 一样（Node 跨平台，没有 bash 依赖）：
+
+```powershell
+node .\scripts\configure.mjs --provider openai --base-url https://api.openai.com/v1 `
+  --key-env OPENAI_API_KEY --model gpt-4o-mini
+```
+
+### 参数说明
+
+| 参数 | 含义 | 默认 |
+|---|---|---|
+| `--provider` | provider 名，字母数字下划线横线 | `openai` |
+| `--base-url` | OpenAI 兼容的 `/v1` 地址 | 必填 |
+| `--key-env` | **存放 key 的环境变量名**（不是 key 本身） | 必填 |
+| `--model` | 默认模型 id | 必填 |
+| `--models` | 逗号分隔的候选列表 | 同 `--model` |
+| `--api` | 协议类型 | `openai-completions` |
+| `--ctx` / `--max` | 上下文窗口 / 最大输出 | `128000` / `8192` |
+| `--file` | 目标 patch 路径 | `config/cordis.patch.yml` |
+| `--dry-run` | 只打印不写盘 | — |
+| `--list` | 打印当前 provider / 模型 / baseURL | — |
+
+脚本只替换 `# >>> providers:begin` 与 `# <<< providers:end` 之间的段落，**不动插件 entry、权限、工具启用**。生成后会打印要在 `~/.dsh/.env` 里写的变量名。
+
+### 密钥写到哪
+
+```bash
+# key 不进仓库，只在本机
+cat > ~/.dsh/.env <<'EOF'
+OPENAI_API_KEY=sk-...
+EOF
+chmod 600 ~/.dsh/.env
+```
+
+`--key-env` 里的名字必须和 `.env` 左边完全一致。DSH 启动时加载 `.env`，provider 用 `apiKeyEnv: OPENAI_API_KEY` 去取。
+
+### 三个坑
+
+1. **模型 id 必须与 provider 实际支持的一致**。写 `gpt-4o-mini` 而 provider 只认 `gpt-4o` 会报模型不存在。先用 `--list` 或 provider 文档核对。
+2. **`base-url` 要带 `/v1`**（OpenAI 兼容约定）。写成 `https://api.openai.com` 会 404。
+3. **改完不需要重装插件**，但需要重启 `dsh web`（entry 在 apply 阶段读一次）。重启后用 `bash scripts/verify.sh` 确认「默认模型」已变。
+
+### 换完验证
+
+```bash
+bash scripts/verify.sh          # [2] 配置树 里会打印新的默认模型
+node scripts/configure.mjs --list
+```
+
+---
+
 ## 二、与合并版（`dsh-inject/merged/dsh-exec-purge`）的对比
 
 两种形态都能跑，取舍不同：
@@ -597,6 +697,7 @@ scripts/
   bootstrap.ps1        Windows：装包 + 恢复配置 + 校验（对应 bootstrap.sh）
   start.ps1            Windows：加载 .env 启动 DSH + 可选远程隧道
   purge.ps1            Windows：purge 专项（对应 purge.sh）
+  configure.mjs        换模型/换 API（跨平台，替换 providers 段）
   uninstall.ps1        Windows：彻底卸载（对应 uninstall.sh）
   restart.sh           Linux：一键重启（正确顺序 + 自动同步 trustedHosts + 打印 URL）
   verify.sh            Linux：七组验收（FAIL 退出码 1，可用于 CI）
