@@ -21,7 +21,11 @@ DSH_VERSION="0.2.1-rc.5"
 PURGE_URL="https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.7.26/dsh-purge-community-1.7.26.tgz"
 PURGE_SHA="a72948e4bec4a8428cc64112bbb82e25c7a6007be06f172d55153284ae9f017d"
 EXEC_NAME="dsh-exec-0.2.0.tgz"
-EXEC_SHA="2a077d5ab04968d7fd7903e8fa59a63efbef0fd2cc4f7483ad23032a2f1dafa"
+EXEC_SHA="2a077d5ab04968d7fd7903e8fa59a63efbef0fd2cc4f7483ad23032a2f1d7afa"
+# 常量自检：SHA256 必须是 64 个十六进制字符。写短了会表现为「SHA256 不匹配」，
+# 很难第一眼看出是常量本身错了（本轮踩过：少写一位 → 63 字符）。
+[ "${#EXEC_SHA}" -eq 64 ]  || die "EXEC_SHA 常量长度 ${#EXEC_SHA}，应为 64"
+[ "${#PURGE_SHA}" -eq 64 ] || die "PURGE_SHA 常量长度 ${#PURGE_SHA}，应为 64"
 
 say()  { printf '\n\033[36m[%s]\033[0m %s\n' "$1" "$2"; }
 ok()   { printf '      \033[32mOK\033[0m  %s\n' "$1"; }
