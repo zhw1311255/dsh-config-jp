@@ -1,6 +1,8 @@
 # dsh-config-jp
 
-DSH 分离版部署的**可复现配置与部署手册**（官方 purge + 独立 dsh-exec）。
+DSH **分离版**部署的复现配置与运维手册：官方 `dsh-purge-community` + 独立 `dsh-exec`。
+
+一套仓库覆盖 Linux 与 Windows，含一键安装、验收、重启、卸载、purge 专项管理。
 
 不是快照：这份仓库记录的是"从一台干净的 Ubuntu 机器到能用"的完整路径，包含每一步命令、配置来源、以及和另一种形态（合并版）的取舍对比。
 
@@ -216,6 +218,67 @@ dsh plugin --profile web add ./new-purge.tgz
 ```
 
 合并版做不到这点——上游一更新就得重新合并打包。
+
+## 一·补二、工具与 PowerShell（模型能不能动手）
+
+DSH 自带 `tool-bash` / `tool-pwsh` / `tool-jobs`，但**默认全部 `disabled: true`**。本仓库的配置已把它们打开：
+
+```yaml
+- id: tool-bash
+  name: '@deepseek-ai/dsh-tool-bash'
+  disabled: false
+- id: tool-pwsh
+  name: '@deepseek-ai/dsh-tool-pwsh'
+  disabled: false
+- id: tool-jobs
+  name: '@deepseek-ai/dsh-tool-jobs'
+  disabled: false
+- id: tool-working-directory
+  name: '@deepseek-ai/dsh-tool-working-directory'
+  disabled: false
+```
+
+**但光打开没用**：`tool-pwsh` 会在 PATH 上找名为 `pwsh` 的可执行文件（源码里硬编码 `"pwsh"`）。没装 PowerShell 时，这个工具一调用就失败。
+
+### Linux 装 PowerShell
+
+```bash
+curl -sSL -o /tmp/ms.deb https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb
+sudo dpkg -i /tmp/ms.deb
+sudo apt-get update -qq
+sudo DEBIAN_FRONTEND=noninteractive sudo apt-get install -y -qq powershell
+pwsh --version      # 期望 7.x
+```
+
+### Windows 装 PowerShell 7
+
+Windows 自带的 `powershell.exe` 是 5.1，名字不是 `pwsh`。需要装 PowerShell 7：
+
+```powershell
+winget install --id Microsoft.PowerShell --source winget
+pwsh --version
+```
+
+### 图像处理能力
+
+打开工具后，模型可以通过 bash/pwsh 调 Python 图像库：
+
+| 库 | 用途 | 检查 |
+|---|---|---|
+| Pillow | 裁切、缩放、格式转换、水印 | `python3 -c "import PIL; print(PIL.__version__)"` |
+| OpenCV | 检测、滤波、色彩空间、视频帧 | `python3 -c "import cv2; print(cv2.__version__)"` |
+
+Ubuntu 24.04 通常自带 Pillow 10.x；OpenCV 需要 `sudo apt install python3-opencv` 或 `pip install opencv-python`。
+
+```bash
+sudo apt-get install -y python3-pil python3-opencv   # 系统包（推荐）
+```
+
+### 注意
+
+打开 `tool-bash` / `tool-pwsh` 等于**给模型服务器 shell 权限**。本项目只在受控测试机上这么做。生产环境请自己权衡，或用 `sandbox-policy` 收紧边界。
+
+---
 
 ## 二、与合并版（`dsh-inject/merged/dsh-exec-purge`）的对比
 
@@ -449,6 +512,65 @@ sleep 3
 
 ---
 
+## 六·补、验收（一条命令看全部状态）
+
+部署完或改动后，先跑验收，不要凭感觉：
+
+```bash
+bash scripts/verify.sh            # 默认 profile=web
+bash scripts/verify.sh desktop    # 桌面端
+```
+
+七组检查，逐项 PASS / WARN / FAIL：
+
+| 组 | 检查内容 |
+|---|---|
+| 1 基础 | `dsh` 是否在 PATH、profile 是否存在、两个插件版本 |
+| 2 配置树 | `dsh-purge` / `dsh-exec` entry 是否生效；三个 tool entry 是否还 `disabled: true`；默认模型 |
+| 3 执行环境 | `pwsh` 是否存在、`python3` / Pillow / OpenCV 是否可用 |
+| 4 运行时开关 | `tuning.json` 是否存在，打印 `askPolicy` / `refusalRetry` / `refusalMax` / `emptyResponseGuard` |
+| 5 注入源 | `prompt-inject.md` 是否已被退役成占位（否则双份注入） |
+| 6 宿主补丁 | purge 补丁 `N/M 已清洗` 的实际数字 |
+| 7 运行状态 | 3080 是否监听、当前 token、cloudflared 是否在跑、域名是否已在 `trustedHosts` |
+
+**有 FAIL 就退出码 1**，可直接用于 CI 或部署后自检。
+
+---
+
+## 六·补二、卸载（含会话记录）
+
+需要彻底清掉时，不要手敲 `rm -rf`：
+
+```bash
+# Linux
+bash scripts/uninstall.sh                 # 交互确认
+bash scripts/uninstall.sh --yes           # 跳过确认
+bash scripts/uninstall.sh --keep-data     # 只删程序，保留 ~/.dsh（会话/配置）
+bash scripts/uninstall.sh --with-pwsh     # 连带卸载 PowerShell 与微软 apt 源
+```
+
+```powershell
+# Windows
+.\scripts\uninstall.ps1
+.\scripts\uninstall.ps1 -Yes
+.\scripts\uninstall.ps1 -KeepData
+```
+
+删除清单：
+
+| 项 | 说明 |
+|---|---|
+| 进程 | `dsh web`（按端口强杀，避免 EADDRINUSE）、`cloudflared` |
+| 程序 | `~/.local/lib/node_modules/@deepseek-ai/dsh`、`~/.local/bin/dsh` |
+| 数据 | `~/.dsh`（**含全部会话记录**、profile、配置、日志）——除非 `--keep-data` |
+| 残留 | 家目录与 `/tmp` 下的 `*.tgz` 安装包 |
+
+脚本结束会打印验证结果并提示重新部署的命令。
+
+> 删数据前会先报告会话目录数量和体积。默认保留 `cloudflared` 二进制（只停进程）；要删：`rm ~/.local/bin/cloudflared`。
+
+---
+
 ## 七、边界（必须说清）
 
 - **不保证 100% 执行**：采样随机、模型档位、上游过滤、上下文压缩都会影响。结构层消除含糊空间，但消除不了随机性。
@@ -475,6 +597,9 @@ scripts/
   bootstrap.ps1        Windows：装包 + 恢复配置 + 校验（对应 bootstrap.sh）
   start.ps1            Windows：加载 .env 启动 DSH + 可选远程隧道
   purge.ps1            Windows：purge 专项（对应 purge.sh）
+  uninstall.ps1        Windows：彻底卸载（对应 uninstall.sh）
   restart.sh           Linux：一键重启（正确顺序 + 自动同步 trustedHosts + 打印 URL）
+  verify.sh            Linux：七组验收（FAIL 退出码 1，可用于 CI）
+  uninstall.sh         Linux：彻底卸载（含会话记录，支持 --keep-data / --with-pwsh）
 .gitignore              硬拦密钥/tgz/log
 ```
