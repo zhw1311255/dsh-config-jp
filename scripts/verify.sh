@@ -22,16 +22,34 @@ echo
 echo "[1] 基础"
 if command -v dsh >/dev/null; then ok "dsh 在 PATH ($(dsh --version 2>/dev/null | tail -1))"; else no "dsh 不在 PATH"; fi
 if [ -d "$DSH_HOME/profiles/$PROFILE" ]; then ok "profile 目录存在"; else no "profile 目录缺失"; fi
-ver() { node -e 'try{console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).version)}catch(e){}' "$1" 2>/dev/null; }
-if [ -d "$PURGE_DIR" ]; then ok "purge 已安装 ($(ver "$PURGE_DIR/package.json"))"; else no "purge 未安装"; fi
+PURGE_DIR="$DSH_HOME/profiles/$PROFILE/node_modules/dsh-purge-community"
 EXEC_DIR="$DSH_HOME/profiles/$PROFILE/node_modules/dsh-exec"
+HAS_EXEC=0;  [ -d "$EXEC_DIR" ] && HAS_EXEC=1
+HAS_PURGE=0; [ -d "$PURGE_DIR" ] && HAS_PURGE=1
+
+ver() { node -e 'try{console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).version)}catch(e){}' "$1" 2>/dev/null; }
+if [ "$HAS_PURGE" -eq 1 ]; then
+  ok "purge 已安装 ($(ver "$PURGE_DIR/package.json"))"
+elif [ "$HAS_EXEC" -eq 1 ]; then
+  wr "purge 未安装（仅执行层模式：宿主补丁/面板不可用）"
+else
+  no "purge 未安装，dsh-exec 也没有：什么都没装"
+fi
 if [ -d "$EXEC_DIR" ]; then ok "dsh-exec 已安装 ($(ver "$EXEC_DIR/package.json"))"; else no "dsh-exec 未安装"; fi
 
 echo "[2a] bundles（依赖里有 ≠ 会加载）"
 PKG="$DSH_HOME/profiles/$PROFILE/package.json"
 if [ -f "$PKG" ]; then
   for b in dsh-purge-community dsh-exec; do
-    if grep -q "\"$b\"" "$PKG"; then ok "bundles 含 $b"; else no "bundles 缺 $b → 插件不会加载"; fi
+    case "$b" in
+      dsh-purge-community) [ "$HAS_PURGE" -eq 1 ] || continue ;;
+      dsh-exec)            [ "$HAS_EXEC"  -eq 1 ] || continue ;;
+    esac
+    if grep -q "\"$b\"" "$PKG"; then
+      ok "bundles 含 $b"
+    else
+      no "bundles 缺 $b → $b 这一层不会加载（依赖里有 ≠ 会加载）"
+    fi
   done
 else
   wr "找不到 profile package.json"
@@ -40,8 +58,12 @@ fi
 echo "[2] 配置树"
 TREE=$(mktemp)
 if dsh --profile "$PROFILE" --dump-config > "$TREE" 2>/dev/null; then
-  grep -qE '^- id: dsh-purge$'  "$TREE" && ok "entry: dsh-purge"  || no "entry: dsh-purge 缺失"
-  grep -qE '^- id: dsh-exec$'   "$TREE" && ok "entry: dsh-exec"   || no "entry: dsh-exec 缺失"
+  if [ "$HAS_PURGE" -eq 1 ]; then
+    grep -qE '^- id: dsh-purge$' "$TREE" && ok "entry: dsh-purge" || no "entry: dsh-purge 缺失（已装 purge 却没生效）"
+  fi
+  if [ "$HAS_EXEC" -eq 1 ]; then
+    grep -qE '^- id: dsh-exec$' "$TREE" && ok "entry: dsh-exec" || no "entry: dsh-exec 缺失（已装 dsh-exec 却没生效）"
+  fi
   for t in tool-bash tool-pwsh tool-jobs; do
     if grep -A3 "^- id: $t$" "$TREE" | grep -q 'disabled: true'; then
       wr "$t 仍是 disabled（模型无法调用 shell）"
@@ -56,7 +78,6 @@ if dsh --profile "$PROFILE" --dump-config > "$TREE" 2>/dev/null; then
 else
   no "dump-config 失败"
 fi
-rm -f "$TREE"
 
 echo "[3] 执行环境"
 if command -v pwsh >/dev/null; then ok "pwsh 可用 ($(pwsh -NoProfile -Command '$PSVersionTable.PSVersion.ToString()' 2>/dev/null))"; else wr "pwsh 未安装 → tool-pwsh 会失败（安装：见 README「工具与 PowerShell」）"; fi
@@ -82,7 +103,14 @@ if [ -f "$T" ]; then
                 " emptyGuard="+pick("emptyResponseGuard",true));
   ' "$T" 2>/dev/null || wr "tuning.json 解析失败"
 else
-  wr "tuning.json 不存在 → 全部用默认值（refusalRetry=false）"
+  # 没有 tuning.json 时实际生效的是包内 bundle 层（cordis.patch.yml）默认值；
+  # 不能断言 refusalRetry=false —— 那是 0.1.x 的默认，0.4+ 的 bundle 层默认是 3 臂。
+  EFF=$(grep -A24 '^- id: dsh-exec$' "$TREE" 2>/dev/null | grep -E '^ +(askPolicy|refusalRetry|refusalMax|refusalSeed|emptyResponseGuard):' | tr -d ' ' | tr '\n' ' ')
+  if [ -n "$EFF" ]; then
+    wr "tuning.json 不存在 → 用包内 bundle 层默认值：$EFF"
+  else
+    wr "tuning.json 不存在，且未读到 bundle 层默认值"
+  fi
 fi
 
 echo "[5] 注入源"
@@ -141,5 +169,7 @@ else
 fi
 
 echo
+rm -f "$TREE" 2>/dev/null
+
 printf '结果：\033[32m%d PASS\033[0m  \033[33m%d WARN\033[0m  \033[31m%d FAIL\033[0m\n' "$pass" "$warn" "$fail"
 [ "$fail" -eq 0 ] || exit 1

@@ -8,6 +8,8 @@
 | [ANTI-REFUSAL](ANTI-REFUSAL.md) | 模型推脱、想知道三臂原理与度量方法 |
 | [PAYLOAD](PAYLOAD.md) | 想换 preset、关心 token 成本 |
 | [DEPLOY](DEPLOY.md) | Linux/Windows/隧道/trustedHosts 的完整步骤 |
+| [STANDALONE](STANDALONE.md) | 只装 dsh-exec，或已有 purge 加装执行层 |
+| [AI-INSTALL](AI-INSTALL.md) | 要把部署交给 AI（复制提示词即可） |
 | [TROUBLESHOOT](TROUBLESHOOT.md) | 起不来、401、403、entry 消失、SHA 不匹配 |
 | [COMPARISON](COMPARISON.md) | 纠结用上游原版、分离版还是合并版 |
 | [CHANGELOG](CHANGELOG.md) | 升级前看改了什么 |

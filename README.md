@@ -37,6 +37,8 @@
 | 想解决什么 | 看哪篇 |
 |---|---|
 | 第一次部署 / 要命令 | 本 README |
+| **只装执行层**（不装 purge / 已有 purge） | [docs/STANDALONE](docs/STANDALONE.md) |
+| **让 AI 一键部署**（复制提示词） | [docs/AI-INSTALL](docs/AI-INSTALL.md) |
 | 为什么改了不生效、段落在哪层 | [docs/ARCHITECTURE](docs/ARCHITECTURE.md) |
 | 模型说「我没有能力」、长会话省 token | [docs/CAPABILITIES](docs/CAPABILITIES.md) |
 | 模型推脱、三臂原理、拒绝率度量 | [docs/ANTI-REFUSAL](docs/ANTI-REFUSAL.md) |
@@ -45,6 +47,8 @@
 | 起不来、401、403、entry 消失 | [docs/TROUBLESHOOT](docs/TROUBLESHOOT.md) |
 | 上游 vs 分离版 vs 合并版 | [docs/COMPARISON](docs/COMPARISON.md) |
 | 升级前看改了什么 | [docs/CHANGELOG](docs/CHANGELOG.md) |
+| 只装执行层 / 已有 purge 加装 | [docs/STANDALONE](docs/STANDALONE.md) |
+| 让 AI 照着装 | [docs/AI-INSTALL](docs/AI-INSTALL.md) |
 
 全部文档索引：[docs/INDEX.md](docs/INDEX.md)
 
@@ -151,6 +155,8 @@ dsh plugin --profile web add /tmp/dsh-exec.tgz
 原内容备份到 `prompt-inject.md.bak-exec-<时间戳>`（要还原：`node bin/cli.mjs revert-inject`）。
 
 第二行是**常驻挂载公告**（不受 `verbose` 影响）：单装本插件时这是唯一的成功证据。
+
+完整说明（能力对照、Windows、升级卸载、常见问题）见 **[docs/STANDALONE](docs/STANDALONE.md)**。
 
 ### 这一步之后功能与完整安装一致
 
@@ -1055,7 +1061,8 @@ scripts/
   refusal-report.mjs   拒绝率统计（只读会话，多帧 zstd + 反误判守卫）
   uninstall.ps1        Windows：彻底卸载（对应 uninstall.sh）
   restart.sh           Linux：一键重启（正确顺序 + 自动同步 trustedHosts + 打印 URL）
-  verify.sh            Linux：七组验收（FAIL 退出码 1，可用于 CI）
+  verify.sh            验收：八组（含 [2a] bundles），按安装模式判定，FAIL 退出码 1
+  check-doc-gates.sh   维护者工具：核对文档里写的期望输出是否与实现一致
   uninstall.sh         Linux：彻底卸载（含会话记录，支持 --keep-data / --with-pwsh）
 .gitignore              硬拦密钥/tgz/log
 `
