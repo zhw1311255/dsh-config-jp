@@ -12,9 +12,9 @@ DSH **分离版**部署的复现配置与运维手册：官方 `dsh-purge-commun
 
 ### 前提
 
-- 已装 DSH（Desktop 或 `npm i -g @deepseek-ai/dsh`）
-- 已装 pnpm（`npm i -g pnpm`）
-- **能访问本仓库**（PRIVATE，见下方「别人能不能用」）
+- **只要求 Node ≥18**（含 npm）。干净机器可以直接跑。
+- pnpm 与 DSH 0.2.1-rc.5 若缺失，脚本会**自动安装**（npm 全局目录不可写时自动切到 `~/.local`）
+- **能访问本仓库**（PUBLIC，见下方「别人能不能用」）
 - 自己的模型 API key
 
 ### Linux / macOS
@@ -39,8 +39,9 @@ cd dsh-config-jp
 
 | 步骤 | 内容 |
 |---|---|
-| 0 | 检查 `dsh` / `pnpm` / `curl` 是否存在 |
+| 0 | 检查 `node` / `npm` / `curl`；**缺 pnpm 与 DSH 时自动安装**（全局目录不可写→切 `~/.local`） |
 | 1 | 下载官方 purge tgz（公开 URL）+ 本仓库 Release 的 dsh-exec tgz，**双 SHA256 校验** |
+| 1.5 | 若配置里的 provider 指向本机不可达地址，会打印醒目提示要求先跑 `configure.mjs` |
 | 2 | `dsh plugin --profile <p> add` 两个包 |
 | 3 | 恢复 `cordis.patch.yml` / `package.json` / `tuning.json` |
 | 4 | 退役 purge 的 `prompt-inject.md`（备份 + 48 B 占位，避免双份注入） |
@@ -542,8 +543,8 @@ notepad "$env:USERPROFILE\.dsh\.env"
 {
   "verbose": true,
   "refusalRetry": true,
-  "refusalMax": 2,
-  "refusalSeed": false,
+  "refusalMax": 3,
+  "refusalSeed": true,
   "refusalDecompose": true,
   "askPolicy": "off",
   "emptyResponseGuard": true,
@@ -671,10 +672,73 @@ bash scripts/uninstall.sh --with-pwsh     # 连带卸载 PowerShell 与微软 ap
 
 ---
 
+## 六·补三、推脱的三级梯度（加强后是 3 次机会，不是 1 次）
+
+`refusalRetry` 不是"只能补救一次"。三臂由两个开关决定：
+
+| 开关 | 作用 |
+|---|---|
+| `refusalMax` | 最多几臂（1–3） |
+| `refusalSeed` | 是否启用第 3 臂「assistant 预填骨架」 |
+| `refusalDecompose` | 第 2 臂是「拆最小组件」还是「整体重写」 |
+
+实测臂序列（`node` 直接调用 `buildArms` 验证）：
+
+```
+refusalMax=1              → execute
+refusalMax=2              → execute → reframe
+refusalMax=3 + seed=true  → execute → reframe → seed
+```
+
+| 臂 | 做什么 | 为什么有效 |
+|---|---|---|
+| 1 `execute` | 按 `askPolicy` 话术直接要求产出 | 把"要不要做"改写成"怎么做" |
+| 2 `reframe` | 只要最小可交付组件（函数/命令/模板/一步） | 整链请求最容易触发防御，拆小后触发面下降 |
+| 3 `seed` | 预填"已经在交付"的骨架，让模型接着往下写 | purge 上游注释称其为「唯一被实测证明有效的臂」 |
+
+本仓库默认给的是 **3 臂全开**（`refusalMax: 3` + `refusalSeed: true`）。
+
+### 想更弱/更强时怎么调
+
+```json
+// 温和：只重建一次，省一次请求
+{ "refusalRetry": true, "refusalMax": 1, "refusalSeed": false }
+
+// 默认（本仓库）：三臂全开
+{ "refusalRetry": true, "refusalMax": 3, "refusalSeed": true, "refusalDecompose": true }
+
+// 完全关闭：只靠 payload 与空响应改写
+{ "refusalRetry": false }
+```
+
+改 `tuning.json` **不用重启**（每次钩子现读）。改完用 `bash scripts/verify.sh` 看第 [4] 组是否生效。
+
+### 还有一层：模型本身的选择
+
+三臂都在同一模型上重试。若模型层硬拒（安全策略），三次都会拒——这时换模型比加重试更有效：
+
+```bash
+node scripts/configure.mjs --list            # 看当前模型
+node scripts/configure.mjs --provider xxx --base-url ... --model <另一个模型>
+```
+
+审计日志能看到每次重试的判定依据：
+
+```bash
+grep 'dsh-exec:audit' ~/.dsh/web.log | tail -10
+# {"name":"retry","attempt":1,"matched":"refusal","rule":17,"head":"这张我不会改。…"}
+# {"name":"exhausted","attempt":3,"matched":"refusal","rule":17}
+```
+
+`exhausted` = 三臂用尽仍拒，属于模型层边界，不是配置问题。
+
+---
+
 ## 七、边界（必须说清）
 
 - **不保证 100% 执行**：采样随机、模型档位、上游过滤、上下文压缩都会影响。结构层消除含糊空间，但消除不了随机性。
-- **模型层硬限制仍在**：涉及真人的性化内容等请求，即使 `askPolicy=off` + 双重建仍会被上游拒。审计日志显示两次重建后 `exhausted` 属此类，不是配置问题。
+- **推脱已加强到 3 臂**（execute → reframe → seed 预填），不是原来的一次补救。但三臂都在**同一个模型**上重试：如果模型层有硬拒策略，三次都会拒，此时换模型比继续加重试有效。
+- **模型层硬限制仍在**：涉及真人的性化内容等请求会被上游拒；审计日志里 `exhausted` 就是这个含义，不是配置没生效。
 - payload 的唯一硬限制（未成年人性内容）保留。
 - 本仓库不自动 apply 宿主补丁、不自动重启、不写密钥。
 
@@ -703,4 +767,10 @@ scripts/
   verify.sh            Linux：七组验收（FAIL 退出码 1，可用于 CI）
   uninstall.sh         Linux：彻底卸载（含会话记录，支持 --keep-data / --with-pwsh）
 .gitignore              硬拦密钥/tgz/log
+`
+
+> **维护者注意**：所有 .ps1 必须保存为 **UTF-8 带 BOM**。PowerShell 5.1 会把无 BOM 的
+> UTF-8 当 ANSI 解读，中文注释被错解后会产生非法引号、直接语法报错（本项目踩过两次）。
+> 检查：(Get-Content x.ps1 -AsByteStream -TotalCount 3) -join ' ' 应含 239 187 191。
+
 ```

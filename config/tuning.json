@@ -1,8 +1,8 @@
 {
   "verbose": true,
   "refusalRetry": true,
-  "refusalMax": 2,
-  "refusalSeed": false,
+  "refusalMax": 3,
+  "refusalSeed": true,
   "refusalDecompose": true,
   "askPolicy": "off",
   "emptyResponseGuard": true,

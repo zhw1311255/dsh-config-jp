@@ -5,15 +5,18 @@
 #   bash install.sh                 # 默认 profile=web
 #   PROFILE=desktop bash install.sh # 桌面端
 #
-# 做的事：检查依赖 → 下载两个包并校验 SHA256 → dsh plugin add → 恢复配置
-#        → 退役 purge 的 prompt-inject → 打印下一步
+# 做的事：补齐依赖（node/runtime 已有；自动装 pnpm 与 DSH）→ 下载两个包并校验 SHA256
+#        → dsh plugin add → 恢复配置 → 退役 purge 的 prompt-inject → 打印下一步
 # 不做：不写密钥、不自动 apply 宿主补丁、不启动服务、不重启。
 set -euo pipefail
+
+export PATH="$HOME/.local/bin:$PATH"
 
 PROFILE="${PROFILE:-web}"
 DSH_HOME="${DSH_HOME:-$HOME/.dsh}"
 REPO="zhw1311255/dsh-config-jp"
-TAG="${TAG:-v1.0.0}"
+TAG="${TAG:-v1.1.0}"
+DSH_VERSION="0.2.1-rc.5"
 
 PURGE_URL="https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.7.26/dsh-purge-community-1.7.26.tgz"
 PURGE_SHA="a72948e4bec4a8428cc64112bbb82e25c7a6007be06f172d55153284ae9f017d"
@@ -28,19 +31,55 @@ die()  { printf '\n\033[31mERROR\033[0m  %s\n' "$1"; exit 1; }
 cd "$(dirname "$0")"
 ROOT="$(pwd)"
 
+TMP="$(mktemp -d)"
+TMP_DSH="$TMP/dsh-bootstrap"
+trap 'rm -rf "$TMP"' EXIT
+
 printf '\033[36mDSH 一键部署（分离版：官方 purge + 独立 dsh-exec）\033[0m\n'
 echo "  DSH_HOME = $DSH_HOME"
 echo "  profile  = $PROFILE"
 
-say 0 '前置检查'
-command -v dsh  >/dev/null || die 'dsh 不在 PATH（先装 DSH Desktop 或 npm i -g @deepseek-ai/dsh）'
-command -v pnpm >/dev/null || die 'pnpm 不在 PATH（dsh plugin 依赖它，装法：npm i -g pnpm）'
-command -v curl >/dev/null || die '需要 curl'
-ok "dsh=$(dsh --version 2>/dev/null | tail -1)  pnpm=$(pnpm -v)"
+say 0 '补齐依赖（干净机器也能跑）'
+command -v curl >/dev/null || die '需要 curl（apt install curl / dnf install curl）'
+command -v node >/dev/null || die '需要 Node ≥18（本项目用 tgz 装 DSH，不强制全局 npm 权限）'
+command -v npm  >/dev/null || die '需要 npm（随 Node 一起安装）'
+
+# npm 全局目录不可写时，自动切到 ~/.local（避免 EACCES）
+ensure_npm_prefix() {
+  local prefix
+  prefix="$(npm config get prefix 2>/dev/null || echo /usr)"
+  if [ ! -w "$prefix" ]; then
+    warn "npm 全局目录 $prefix 不可写 → 改用 $HOME/.local"
+    npm config set prefix "$HOME/.local" >/dev/null 2>&1 || die 'npm config set prefix 失败'
+    export PATH="$HOME/.local/bin:$PATH"
+    ok "prefix 已切到 $HOME/.local"
+  fi
+}
+
+if ! command -v pnpm >/dev/null 2>&1; then
+  ensure_npm_prefix
+  echo '  安装 pnpm ...'
+  npm i -g pnpm --no-fund --no-audit >/dev/null 2>&1 || die 'pnpm 安装失败'
+  ok "pnpm $(pnpm -v 2>/dev/null)"
+else
+  ok "pnpm 已存在 ($(pnpm -v))"
+fi
+
+if ! command -v dsh >/dev/null 2>&1; then
+  ensure_npm_prefix
+  echo "  安装 DSH $DSH_VERSION ..."
+  DSH_TGZ="$TMP_DSH/dsh.tgz"
+  mkdir -p "$TMP_DSH"
+  curl -sSL --max-time 300 -o "$DSH_TGZ" \
+    "https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-$DSH_VERSION.tgz" || die 'DSH 下载失败'
+  npm i -g "$DSH_TGZ" --no-fund --no-audit >/dev/null 2>&1 || die 'DSH 安装失败'
+  hash -r 2>/dev/null || true
+  ok "dsh $(dsh --version 2>/dev/null | tail -1)"
+else
+  ok "dsh 已存在 ($(dsh --version 2>/dev/null | tail -1))"
+fi
 
 say 1 '下载两个包'
-TMP="$(mktemp -d)"
-trap 'rm -rf "$TMP"' EXIT
 
 echo "  purge: 官方 GitHub Release"
 curl -sSL --max-time 300 -o "$TMP/purge.tgz" "$PURGE_URL" || die 'purge 下载失败'
@@ -79,6 +118,36 @@ cp "$ROOT/config/cordis.patch.yml" "$PROFILE_DIR/cordis.patch.yml"
 cp "$ROOT/config/package.json"     "$PROFILE_DIR/package.json"
 cp "$ROOT/config/tuning.json"      "$DSH_HOME/dsh-exec/tuning.json"
 ok 'cordis.patch.yml / package.json / tuning.json 已写入'
+
+say 3.5 '检查 provider 是否可达'
+BASE_URL=$(sed -n 's/^ *baseURL: *\(.*\)$/\1/p' "$PROFILE_DIR/cordis.patch.yml" | head -1)
+MODEL_ID=$(sed -n 's/^ *model: *\(.*\)$/\1/p' "$PROFILE_DIR/cordis.patch.yml" | head -1)
+if [ -z "$BASE_URL" ]; then
+  warn '配置里没读到 baseURL，可能缺少 providers 段'
+else
+  echo "  baseURL = $BASE_URL"
+  echo "  model   = ${MODEL_ID:-未设置}"
+  case "$BASE_URL" in
+    http://127.0.0.1:*|http://localhost:*)
+      if ! curl -s -o /dev/null --max-time 3 "$BASE_URL/models" 2>/dev/null; then
+        warn '这是一个本机地址且当前不可达 → 装上后模型会失败'
+        warn '请先换成你自己的 API：'
+        warn '  node scripts/configure.mjs --provider <名> --base-url <你的/v1地址> \'
+        warn '       --key-env <KEY_ENV> --model <模型id>'
+      else
+        ok '本机 provider 可达'
+      fi
+      ;;
+    *)
+      if curl -s -o /dev/null --max-time 5 "$BASE_URL/models" 2>/dev/null; then
+        ok 'provider 可达'
+      else
+        warn "provider 暂时不可达（可能是需要 key，或网络限制）：$BASE_URL"
+        warn '确认 baseURL 与 key 后再启动；换模型用 node scripts/configure.mjs'
+      fi
+      ;;
+  esac
+fi
 
 say 4 '退役 purge 的 prompt-inject（避免双份注入）'
 INJ="$DSH_HOME/prompt-inject.md"

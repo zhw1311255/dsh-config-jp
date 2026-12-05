@@ -10,7 +10,8 @@
 param(
   [ValidateSet('desktop','web')][string]$Profile = 'desktop',
   [string]$DshHome = (Join-Path $env:USERPROFILE '.dsh'),
-  [string]$Tag = 'v1.0.0'
+  [string]$Tag = 'v1.1.0',
+  [string]$DshVersion = '0.2.1-rc.5'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -33,10 +34,32 @@ Write-Host 'DSH 一键部署（分离版：官方 purge + 独立 dsh-exec）' -F
 Write-Host "  DSH_HOME = $DshHome"
 Write-Host "  profile  = $Profile"
 
-Say 0 '前置检查'
-if (-not (Get-Command dsh -ErrorAction SilentlyContinue))  { Die 'dsh 不在 PATH' }
-if (-not (Get-Command pnpm -ErrorAction SilentlyContinue)) { Die 'pnpm 不在 PATH（npm i -g pnpm）' }
-Ok "dsh / pnpm 就绪"
+Say 0 '补齐依赖（干净机器也能跑）'
+if (-not (Get-Command node -ErrorAction SilentlyContinue)) { Die '需要 Node ≥18（https://nodejs.org）' }
+if (-not (Get-Command npm  -ErrorAction SilentlyContinue)) { Die '需要 npm（随 Node 安装）' }
+
+if (-not (Get-Command pnpm -ErrorAction SilentlyContinue)) {
+  Write-Host '  安装 pnpm ...'
+  npm i -g pnpm --no-fund --no-audit | Out-Null
+  if ($LASTEXITCODE -ne 0) { Die 'pnpm 安装失败' }
+  # npm 全局 bin 可能不在当前会话 PATH
+  $npmBin = Join-Path (Split-Path (Get-Command npm).Source -Parent) ''
+  if ($env:Path -notlike "*$npmBin*") { $env:Path = "$npmBin;$env:Path" }
+  Ok "pnpm $(& pnpm -v)"
+} else {
+  Ok "pnpm 已存在 ($(& pnpm -v))"
+}
+
+if (-not (Get-Command dsh -ErrorAction SilentlyContinue)) {
+  Write-Host "  安装 DSH $DshVersion ..."
+  $dshTgz = Join-Path $env:TEMP "dsh-$DshVersion.tgz"
+  Invoke-WebRequest -Uri "https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-$DshVersion.tgz" -OutFile $dshTgz -UseBasicParsing
+  npm i -g $dshTgz --no-fund --no-audit | Out-Null
+  if ($LASTEXITCODE -ne 0) { Die 'DSH 安装失败' }
+  Ok "dsh $(& dsh --version 2>$null | Select-Object -Last 1)"
+} else {
+  Ok "dsh 已存在 ($(& dsh --version 2>$null | Select-Object -Last 1))"
+}
 
 Say 1 '下载两个包'
 $tmp = Join-Path $env:TEMP ("dsh-install-" + [guid]::NewGuid().ToString('N'))
