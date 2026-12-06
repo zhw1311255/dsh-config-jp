@@ -27,7 +27,17 @@ function Ok($m)       { Write-Host "      OK  $m" -ForegroundColor Green }
 function Warn($m)     { Write-Host "      WARN  $m" -ForegroundColor Yellow }
 function Die($m)      { Write-Host "`nERROR  $m" -ForegroundColor Red; exit 1 }
 
-$Root = Split-Path -Parent $MyInvocation.MyCommand.Path
+# 根目录来源，按可靠性排序：
+#   1) 外部显式指定（get.ps1 用 scriptblock 执行本文件时 $MyInvocation 为空，靠这个）
+#   2) 本文件路径（正常 powershell -File 调用时可用）
+#   3) 当前工作目录（最后兜底）
+if ($env:DSH_INSTALL_ROOT) {
+  $Root = $env:DSH_INSTALL_ROOT
+} elseif ($MyInvocation.MyCommand.Path) {
+  $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
+} else {
+  $Root = (Get-Location).Path
+}
 Set-Location $Root
 
 Write-Host 'DSH 一键部署（分离版：官方 purge + 独立 dsh-exec）' -ForegroundColor Cyan

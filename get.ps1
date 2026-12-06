@@ -108,13 +108,16 @@ if ($mode -eq 'exec') {
   Ok 'dsh-exec 已安装'
 } else {
   Say 2 '完整安装（purge + dsh-exec）'
-  Push-Location $root.FullName
-  try {
-    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root.FullName 'install.ps1') -Profile $Profile
-    if ($LASTEXITCODE -ne 0) { Die 'install.ps1 失败' }
-  } finally {
-    Pop-Location
-  }
+  # 用 scriptblock 在当前会话里执行 install.ps1：
+  # 1) 不落盘执行，绕开「禁止运行脚本」的执行策略；
+  # 2) 同进程，DSH_HOME 等环境变量天然继承；
+  # 3) 显式传 -DshHome，避免子进程在非 Windows 上取不到 $env:USERPROFILE。
+  $installPath = Join-Path $root.FullName 'install.ps1'
+  # 用 scriptblock 执行时 $MyInvocation 为空，必须显式告诉 install.ps1 自己的根目录
+  $env:DSH_INSTALL_ROOT = $root.FullName
+  $installCode = Get-Content -Raw -LiteralPath $installPath
+  & ([scriptblock]::Create($installCode)) -Profile $Profile -DshHome $dshHomeEarly
+  if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne $null) { Die 'install.ps1 失败' }
 }
 
 Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
