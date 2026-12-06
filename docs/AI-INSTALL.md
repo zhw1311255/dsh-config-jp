@@ -24,11 +24,11 @@
 第 1 步 按系统执行对应的一条（不要改动命令里的 URL 和参数）：
 
   macOS / Linux：
-    curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.8/get.sh | bash -s -- --full
+    curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.9/get.sh | bash -s -- --full
 
   Windows（PowerShell，共四行）：
     $f = Join-Path $env:TEMP 'dsh-get.ps1'
-    irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.8/get.ps1 -OutFile $f -UseBasicParsing
+    irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.9/get.ps1 -OutFile $f -UseBasicParsing
     $env:DSH_MODE = "full"
     powershell -NoProfile -ExecutionPolicy Bypass -File $f -Profile desktop
 
@@ -87,7 +87,7 @@ A4  记下仓库目录（后续 verify.sh / restart.sh 都在这里）。
 
 【路径 B · 已有 purge，只加执行层】
 B1  curl -sSL -o /tmp/dsh-exec.tgz \
-      https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.7.8/dsh-exec-0.6.0.tgz
+      https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.7.9/dsh-exec-0.6.0.tgz
 B2  校验（必须完全相等，否则停止，不要继续安装）：
       sha256sum /tmp/dsh-exec.tgz
       期望 21ec5a1927c2e0803f5d3c53f2d9e13f73a740d81fcbceda8543626a52d06615

@@ -141,12 +141,12 @@ foreach ($b in @('dsh-purge-community', 'dsh-exec')) {
 }
 $json = ($mf | ConvertTo-Json -Depth 20)
 [IO.File]::WriteAllText($pkgPath, $json + [Environment]::NewLine, (New-Object System.Text.UTF8Encoding($false)))
-Ok 'bundles: ' + ($mf.dsh.profile.bundles -join ', ')
+Ok ("bundles: " + (($mf.dsh.profile.bundles | ForEach-Object { $_ }) -join ", "))
 
 Say 5 '合并配置'
 $patchPath = Join-Path $profileDir 'cordis.patch.yml'
-$template = Join-Path $PSScriptRoot '..\config\cordis.patch.yml'
-$mergeConfig = Join-Path $PSScriptRoot '..\scripts\merge-config.mjs'
+$template = Join-Path $PSScriptRoot 'config\cordis.patch.yml'
+$mergeConfig = Join-Path $PSScriptRoot 'scripts\merge-config.mjs'
 if ((Test-Path $mergeConfig) -and (Test-Path $template)) {
   if (Test-Path $patchPath) {
     Copy-Item $patchPath "$patchPath.bak-clientinstall-$(Get-Date -Format yyyyMMdd-HHmmss)" -Force

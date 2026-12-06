@@ -45,8 +45,8 @@
 ### Linux / macOS
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.8/get.sh | bash -s -- --full
-# 已有 purge、只加执行层： curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.8/get.sh | bash -s -- --exec-only
+curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.9/get.sh | bash -s -- --full
+# 已有 purge、只加执行层： curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.9/get.sh | bash -s -- --exec-only
 ```
 
 > **macOS 说明**
@@ -61,7 +61,7 @@ curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.8/get
 
 ```powershell
 $f = Join-Path $env:TEMP 'dsh-get.ps1'
-irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.8/get.ps1 -OutFile $f -UseBasicParsing
+irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.9/get.ps1 -OutFile $f -UseBasicParsing
 $env:DSH_MODE = "full"          # full=两个包都装；exec=只装执行层
 powershell -NoProfile -ExecutionPolicy Bypass -File $f -Profile desktop
 ```
@@ -198,7 +198,7 @@ bash scripts/purge.sh apply web
 ```bash
 # 从本仓库 Release 下载并安装（会校验 SHA-256）
 curl -sSL -o /tmp/dsh-exec.tgz \
-  https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.7.8/dsh-exec-0.6.0.tgz
+  https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.7.9/dsh-exec-0.6.0.tgz
 dsh plugin --profile web add /tmp/dsh-exec.tgz
 ```
 

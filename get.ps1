@@ -149,11 +149,20 @@ if ($mode -eq 'exec') {
   # 2) 同进程，DSH_HOME 等环境变量天然继承；
   # 3) 显式传 -DshHome，避免子进程在非 Windows 上取不到 $env:USERPROFILE。
   $installPath = Join-Path $root.FullName 'install.ps1'
-  # 用 scriptblock 执行时 $MyInvocation 为空，必须显式告诉 install.ps1 自己的根目录
-  $env:DSH_INSTALL_ROOT = $root.FullName
-  $installCode = Get-Content -Raw -LiteralPath $installPath
-  & ([scriptblock]::Create($installCode)) -Profile $Profile -DshHome $dshHomeEarly
-  if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne $null) { Die 'install.ps1 失败' }
+  # 分流：有 dsh CLI → 走 install.ps1；只有桌面客户端 → 走 install-client.ps1（文件级安装）
+  $clientPkg = Join-Path $dshHomeEarly ("profiles\" + $Profile + "\package.json")
+  $clientScript = Join-Path $root.FullName 'install-client.ps1'
+  if (-not (Get-Command dsh -ErrorAction SilentlyContinue) -and (Test-Path $clientPkg) -and (Test-Path $clientScript)) {
+    Say 2 '检测到桌面客户端且无 dsh 命令 → 走客户端安装（不装 CLI）'
+    $clientCode = Get-Content -Raw -LiteralPath $clientScript
+    & ([scriptblock]::Create($clientCode)) -Profile $Profile -DshHome $dshHomeEarly
+    if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne $null) { Die 'install-client.ps1 失败' }
+  } else {
+    $installPath = Join-Path $root.FullName 'install.ps1'
+    $installCode = Get-Content -Raw -LiteralPath $installPath
+    & ([scriptblock]::Create($installCode)) -Profile $Profile -DshHome $dshHomeEarly
+    if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne $null) { Die 'install.ps1 失败' }
+  }
 }
 
 Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue

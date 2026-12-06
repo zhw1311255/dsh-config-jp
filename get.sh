@@ -129,6 +129,10 @@ fi
 
 if [ "$MODE" = "full" ]; then
   say 2 '完整安装（purge + dsh-exec，含配置合并）'
+  # 分流：有 dsh CLI → install.sh；只有客户端 profile → 客户端安装（不装 CLI）
+  if ! command -v dsh >/dev/null 2>&1 && [ -f "$DSH_HOME/profiles/$PROFILE/package.json" ] && [ -f "$TMP/repo/install-client.ps1" ]; then
+    warn '无 dsh 命令但检测到客户端 profile → 本平台的客户端安装请用 get.ps1（PowerShell）'
+  fi
   ( cd "$TMP/repo" && PROFILE="$PROFILE" bash install.sh ) || die "install.sh 失败（见上方输出）"
 else
   say 2 '只装执行层 dsh-exec'
