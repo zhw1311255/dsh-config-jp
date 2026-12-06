@@ -101,6 +101,16 @@ if (-not $root -or -not (Test-Path (Join-Path $root.FullName 'install.ps1'))) { 
 # 内容校验：防止 CDN 缓存导致拿到旧代码却静默成功（实测踩过）
 $instRaw = Get-Content -Raw -LiteralPath (Join-Path $root.FullName 'install.ps1')
 if ($instRaw -notmatch '合并配置') { Die '下载到的是旧版 install.ps1（缓存？）。稍后重试或 -Ref <tag>' }
+# 快照可能落后于 ref（GitHub API/CDN 有分钟级延迟）：
+# 客户端安装器若缺少 $Root 兜底，单独补拉一份，避免在 Join-Path 处中断。
+$clientPath = Join-Path $root.FullName 'install-client.ps1'
+if ((Test-Path $clientPath) -and -not ((Get-Content -Raw -LiteralPath $clientPath) -match 'DSH_INSTALL_ROOT')) {
+  Warn '快照里的 install-client.ps1 是旧版 → 直接从仓库补拉'
+  $clientUrl = "https://raw.githubusercontent.com/$RepoOwner/$RepoName/$Ref/install-client.ps1?r=$([guid]::NewGuid())"
+  try { Invoke-WebRequest -Uri $clientUrl -OutFile $clientPath -UseBasicParsing -TimeoutSec 120 }
+  catch { Warn ('补拉失败: ' + $_.Exception.Message) }
+}
+
 $shRaw = Get-Content -Raw -LiteralPath (Join-Path $root.FullName 'install.sh')
 if ($shRaw -notmatch 'merge-package') { Die '快照与预期不符：install.sh 未引用 merge-package' }
 Ok "仓库已就绪（$($root.Name)）"
