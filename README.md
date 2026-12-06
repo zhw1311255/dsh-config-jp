@@ -38,62 +38,82 @@
 
 ---
 
-## 一行安装（可直接分享）
+## 安装
 
-把仓库地址或下面这段给人，他就能装。
+**让 AI 安装**，把下面这句话发给能操作本机的 Agent：
 
-**用 `main`**：脚本自己解析当前发布版本与 SHA256（单一事实源 `install.sh`），
-并自动判断平台 / 有无 `dsh` / 是否已装 purge。想固定版本再改成 `--ref <tag>`。
+> 帮我把 https://github.com/zhw1311255/dsh-config-jp 的最新版装到我正在用的 DSH。先读仓库 AGENTS.md 的安装章节，检查有没有旧版，有就保留设置原地迁移。装好告诉我实际版本和 profile，重启由我自己操作。
 
-### Linux / macOS
+### 方式一：DSH 官方界面（推荐，桌面客户端）
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.sh | bash -s -- --full
-# 已有 purge、只加执行层： curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.sh | bash -s -- --exec-only
+1. 打开 DSH 的「插件 → 发现 → 添加索引源」。没有「发现」就先到「插件 → 实验性插件 → 更多」启用「自定义插件市场」。
+2. 粘贴这一行，保存后找到 **dsh-exec**：
+
+   ```text
+   https://zhw1311255.github.io/dsh-config-jp/index.json
+   ```
+
+3. 点「安装」。完成后到已安装插件列表确认 `dsh-exec` 版本。
+
+**装不上时用直链兜底**：「插件 → 添加插件」里填
+
+```text
+https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.7.8/dsh-exec-0.6.1.tgz
 ```
 
-> **macOS 说明**
->
-> - 只依赖 curl / tar / shasum（系统自带），不需要 Homebrew。
-> - `pwsh`（PowerShell 7）**不自动安装**：需要 `tool-pwsh` 时执行 `brew install --cask powershell`。
-> - OpenCV 同样不自动装：`brew install opencv` 或 `pip3 install opencv-python`（可选）。
-> - 端口检测用 `lsof`（系统自带），不依赖 Linux 的 `ss`。
-> - SHA-256 在 `sha256sum` / `shasum -a 256` / `openssl dgst` 之间自动回退。
+### 方式二：DSH 官方 CLI（已装 `dsh` 命令）
 
-### Windows（PowerShell）
+适用于**已经安装 `dsh` 命令、且使用 `web` profile 的 CLI/Web 用户**。桌面版用户优先用上面的界面；不要为了装插件再用 `npx` 下载另一套宿主。
+
+```sh
+dsh plugin --profile web add "https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.7.8/dsh-exec-0.6.1.tgz"
+```
+
+`web` 必须与实际启动的 profile 一致；自定义数据目录要沿用该实例的 `DSH_HOME`。
+
+### 方式三：社区安装器（自动适配平台、带校验与自检修复）
+
+先安装并打开一次 DSH，让 profile 初始化。脚本会自己判断：有无 `dsh` 命令、是否已装 purge、平台与 profile，并按 commit 快照下载、校验 SHA256。
+
+Windows（PowerShell，一行）：
 
 ```powershell
-$f = Join-Path $env:TEMP 'dsh-get.ps1'
-irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.ps1 -OutFile $f -UseBasicParsing
-$env:DSH_MODE = "full"          # full=两个包都装；exec=只装执行层
-powershell -NoProfile -ExecutionPolicy Bypass -File $f -Profile desktop
+$f="$env:TEMP\g.ps1"; Remove-Item $f -Force -ErrorAction SilentlyContinue; irm "https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.ps1?r=$(Get-Random)" -OutFile $f -UseBasicParsing; $env:DSH_MODE="full"; powershell -NoProfile -ExecutionPolicy Bypass -File $f
 ```
 
-> 为什么 Windows 要分两行：`irm | iex` 在部分 PowerShell 版本上会把响应对象而不是脚本正文交给
-> `iex`，报 `The assignment expression is not valid`。下载到临时文件再 `-ExecutionPolicy Bypass -File`
-> 执行，在 Restricted 执行策略的机器上也稳定。
+macOS / Linux：
 
-### 模式：full / exec / auto
+```sh
+curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.sh | bash -s -- --full
+```
 
-| 值 | 装什么 |
+| 参数 | 作用 |
 |---|---|
-| `full` | 官方 `dsh-purge-community` + `dsh-exec`（两个包，推荐） |
-| `exec` | 只装 `dsh-exec`（机器上已有 purge 时用） |
-| 不设 | 自动判断：目标 profile 已有 purge → exec，否则 full |
+| `full` / `--full` | purge + dsh-exec 两个包都装（默认） |
+| `exec` / `--exec-only` | 只装执行层（已有 purge 时用） |
+| 不设 | 自动判断：有 purge → exec，否则 full |
+| `-Ref` / `--ref <tag>` | 固定版本，默认跟随 `main` |
 
-Linux 用 `--full` / `--exec-only`；Windows 用 `$env:DSH_MODE`。
-其它变量：`DSH_HOME`（数据目录）、`DSH_PROFILE`（默认 desktop，CLI/Web 设 web）。
+### 验收
 
-### 脚本做的事
+脚本结束时会打印，三条都出现即成功：
 
-1. 解析 tag 对应的 commit，按 **不可变快照**下载仓库（避免 CDN 缓存拿到旧代码）
-2. 从 `install.sh` 读取当前发布的插件版本与 SHA-256（单一事实源）
-3. 装包：exec 模式显式校验 SHA-256；full 模式走 `install.sh`（它本身也校验）
-4. 合并配置（保留已有 provider）、校验 `bundles`、退役 purge 的注入文件
+```
+OK  pwsh
+OK  bundles 已包含两个插件
+OK  两个 entry 已生效
+```
 
-**不做**：不写密钥、不改宿主源码、不重启 DSH。
+然后**重启 DSH**（桌面端连托盘一起退出）。日志出现下面这行才算真正加载：
+
+```
+[dsh-exec] 0.6.1 ready: arms=3 ask=cost-gated inject=head boost=true capability=true
+```
+
+更细的检查：`scripts/verify.sh`（Linux/macOS）、`scripts/verify.ps1`（Windows）。
 
 ---
+
 ## 文档导航
 
 | 想解决什么 | 看哪篇 |
