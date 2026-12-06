@@ -4,6 +4,9 @@
 *.pem
 *.key
 *.tgz
+# dist/ 内是分发用的安装包，必须入库（走 jsDelivr 给连不上 GitHub 的用户）
+!dist/
+!dist/*.tgz
 web.log
 tunnel.log
 *.log
