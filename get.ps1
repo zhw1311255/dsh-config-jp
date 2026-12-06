@@ -12,12 +12,34 @@
 # 环境变量透传：DSH_HOME / SKIP_PWSH=1 / WITH_OPENCV=1
 param(
   [switch]$ExecOnly,
+  [switch]$Full,
   [ValidateSet('desktop','web')][string]$Profile = 'desktop',
   [string]$Ref = 'main',
   [switch]$DryRun
 )
 
 $ErrorActionPreference = 'Stop'
+
+# 模式优先级：参数 > DSH_MODE 环境变量 > auto（看目标 profile 里是否已装 purge）
+# Windows 上 irm | iex 不能传参数，所以用环境变量选模式。
+$dshHomeEarly = if ($env:DSH_HOME) { $env:DSH_HOME } else { Join-Path $env:USERPROFILE '.dsh' }
+$profileEarly = if ($env:DSH_PROFILE) { $env:DSH_PROFILE } else { $Profile }
+$pkgEarly = Join-Path $dshHomeEarly ('profiles' + [IO.Path]::DirectorySeparatorChar + $profileEarly + [IO.Path]::DirectorySeparatorChar + 'package.json')
+$hasPurge = $false
+if (Test-Path $pkgEarly) {
+  try {
+    $rawEarly = ([IO.File]::ReadAllText($pkgEarly)).TrimStart([char]0xFEFF)
+    $jsonEarly = $rawEarly | ConvertFrom-Json
+    if ($jsonEarly.dependencies.PSObject.Properties.Name -contains 'dsh-purge-community') { $hasPurge = $true }
+  } catch { $hasPurge = $false }
+}
+$mode = 'full'
+if ($ExecOnly) { $mode = 'exec' }
+elseif ($Full) { $mode = 'full' }
+elseif ($env:DSH_MODE -eq 'exec') { $mode = 'exec' }
+elseif ($env:DSH_MODE -eq 'full') { $mode = 'full' }
+elseif ($hasPurge) { $mode = 'exec' }
+if ($env:DSH_PROFILE) { $Profile = $env:DSH_PROFILE }
 $RepoOwner = 'zhw1311255'
 $RepoName  = 'dsh-config-jp'
 
@@ -26,7 +48,7 @@ function Ok($m) { Write-Host "      OK  $m" -ForegroundColor Green }
 function Warn($m) { Write-Host "      WARN  $m" -ForegroundColor Yellow }
 function Die($m) { Write-Host "`nERROR  $m" -ForegroundColor Red; exit 1 }
 
-Write-Host "DSH 插件安装引导  repo=$RepoOwner/$RepoName  ref=$Ref  mode=$(if ($ExecOnly) {'exec'} else {'full'})  profile=$Profile" -ForegroundColor Cyan
+Write-Host "DSH 插件安装引导  repo=$RepoOwner/$RepoName  ref=$Ref  mode=$mode  profile=$Profile（已装 purge=$hasPurge）" -ForegroundColor Cyan
 
 if (-not (Get-Command dsh -ErrorAction SilentlyContinue)) {
   Die 'dsh 不在 PATH：先安装 DSH 桌面端或 npm i -g @deepseek-ai/dsh'
@@ -56,7 +78,7 @@ Ok "$tag / $execName / $($execSha.Substring(0,12))…"
 
 if ($DryRun) {
   Say 2 'dry-run：将执行'
-  if ($ExecOnly) {
+  if ($mode -eq 'exec') {
     Write-Host "  下载 https://github.com/$RepoOwner/$RepoName/releases/download/$tag/$execName"
     Write-Host "  校验 SHA256 → dsh plugin --profile $Profile add → 确保进 bundles"
   } else {
@@ -66,7 +88,7 @@ if ($DryRun) {
   exit 0
 }
 
-if ($ExecOnly) {
+if ($mode -eq 'exec') {
   Say 2 '只装执行层 dsh-exec'
   $asset = Join-Path $tmp $execName
   $assetUrl = "https://github.com/$RepoOwner/$RepoName/releases/download/$tag/$execName"

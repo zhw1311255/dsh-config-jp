@@ -27,7 +27,7 @@ set -uo pipefail
 REPO_OWNER="zhw1311255"
 REPO_NAME="dsh-config-jp"
 REF="main"
-MODE="full"
+MODE="${DSH_MODE:-auto}" # auto | full | exec
 PROFILE="${PROFILE:-web}"
 DSH_HOME="${DSH_HOME:-$HOME/.dsh}"
 DRY=0
@@ -40,6 +40,7 @@ die()  { printf '\n\033[31mERROR\033[0m  %s\n' "$1"; exit 1; }
 while [ $# -gt 0 ]; do
   case "$1" in
     --exec-only) MODE="exec" ;;
+    --full) MODE="full" ;;
     --profile) shift; PROFILE="${1:-web}" ;;
     --ref) shift; REF="${1:-main}" ;;
     --dry-run) DRY=1 ;;
@@ -63,6 +64,16 @@ sha256_of() {
 command -v curl >/dev/null || die "需要 curl"
 command -v tar  >/dev/null || die "需要 tar"
 command -v dsh  >/dev/null || die "dsh 不在 PATH：先安装 DSH（https://github.com/deepseek-ai/dsh）或用完整安装模式补装（本脚本只做插件层）"
+
+# auto：已装 purge 就只加执行层，否则全量（两个包都装）
+if [ "$MODE" = "auto" ]; then
+  PKG_AUTO="$DSH_HOME/profiles/$PROFILE/package.json"
+  if [ -f "$PKG_AUTO" ] && grep -q '"dsh-purge-community"' "$PKG_AUTO" 2>/dev/null; then
+    MODE="exec"
+  else
+    MODE="full"
+  fi
+fi
 
 printf '\033[36mDSH 插件安装引导\033[0m  repo=%s/%s  ref=%s  mode=%s  profile=%s\n' \
   "$REPO_OWNER" "$REPO_NAME" "$REF" "$MODE" "$PROFILE"
