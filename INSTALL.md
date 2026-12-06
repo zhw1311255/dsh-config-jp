@@ -2,16 +2,26 @@
 
 三条命令，按平台选一条。**只需要 Node ≥ 18**，其余（pnpm / DSH / PowerShell 7）脚本会补齐。
 
+## 桌面客户端（只有界面、没有 dsh 命令）
+
+设置 → 插件 → 添加插件，填：
+
+```
+https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.7.8/dsh-exec-0.6.1.tgz
+```
+
+装完完全退出客户端（含托盘）再打开。**不要为了装插件去装 CLI。**
+
 ## Windows（PowerShell）
 
 ```powershell
-$f="$env:TEMP\g.ps1"; irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.7/get.ps1 -OutFile $f -UseBasicParsing; $env:DSH_MODE="full"; powershell -NoProfile -ExecutionPolicy Bypass -File $f
+$f="$env:TEMP\g.ps1"; irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.8/get.ps1 -OutFile $f -UseBasicParsing; $env:DSH_MODE="full"; powershell -NoProfile -ExecutionPolicy Bypass -File $f
 ```
 
 ## macOS / Linux
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.7/get.sh | bash -s -- --full
+curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.8/get.sh | bash -s -- --full
 ```
 
 ## 已有 purge，只加执行层

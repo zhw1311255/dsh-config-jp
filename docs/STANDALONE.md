@@ -41,7 +41,7 @@ curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.s
 
 ```bash
 curl -sSL -o /tmp/dsh-exec.tgz \
-  https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.7.7/dsh-exec-0.6.0.tgz
+  https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.7.8/dsh-exec-0.6.0.tgz
 
 # 先核校验值，再装
 sha256sum /tmp/dsh-exec.tgz
@@ -53,7 +53,7 @@ dsh plugin --profile web add /tmp/dsh-exec.tgz
 Windows（PowerShell）：
 
 ```powershell
-Invoke-WebRequest -Uri https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.7.7/dsh-exec-0.6.0.tgz `
+Invoke-WebRequest -Uri https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.7.8/dsh-exec-0.6.0.tgz `
   -OutFile "$env:TEMP\dsh-exec.tgz" -UseBasicParsing
 (Get-FileHash "$env:TEMP\dsh-exec.tgz" -Algorithm SHA256).Hash.ToLower()
 # 期望 21ec5a1927c2e0803f5d3c53f2d9e13f73a740d81fcbceda8543626a52d06615

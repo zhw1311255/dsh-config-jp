@@ -8,7 +8,7 @@
 # 参数：
 #   --exec-only          只装 dsh-exec（适合已经装了 purge 的人）
 #   --profile <name>     web（默认）或 desktop
-#   --ref <ref>          固定仓库版本，默认 main（可给 tag，如 v1.7.0）
+#   --ref <ref>          固定仓库版本，默认 main（可给 tag，如 v1.7.8）
 #   --dry-run            只打印将要做什么
 #   -h | --help          帮助
 #
@@ -63,7 +63,14 @@ sha256_of() {
 
 command -v curl >/dev/null || die "需要 curl"
 command -v tar  >/dev/null || die "需要 tar"
-command -v dsh  >/dev/null || die "dsh 不在 PATH：先安装 DSH（https://github.com/deepseek-ai/dsh）或用完整安装模式补装（本脚本只做插件层）"
+# dsh 是否存在按模式区分：exec 只装插件（需要 dsh 已装）；full 会让 install.sh 代装 DSH
+if ! command -v dsh >/dev/null 2>&1; then
+  if [ "$MODE" = "exec" ]; then
+    die "dsh 不在 PATH：执行层模式需要先装好 DSH；或改用 --full 让脚本代装"
+  else
+    warn "dsh 不在 PATH → 全量模式会通过 npm 安装 DSH CLI"
+  fi
+fi
 
 # auto：已装 purge 就只加执行层，否则全量（两个包都装）
 if [ "$MODE" = "auto" ]; then

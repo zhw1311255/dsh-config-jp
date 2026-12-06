@@ -54,7 +54,13 @@ function Die($m) { Write-Host "`nERROR  $m" -ForegroundColor Red; exit 1 }
 Write-Host "DSH 插件安装引导  repo=$RepoOwner/$RepoName  ref=$Ref  mode=$mode  profile=$Profile（已装 purge=$hasPurge）" -ForegroundColor Cyan
 
 if (-not (Get-Command dsh -ErrorAction SilentlyContinue)) {
-  Die 'dsh 不在 PATH：先安装 DSH 桌面端或 npm i -g @deepseek-ai/dsh'
+  if ($mode -eq 'exec') {
+    # 执行层模式必须已有 dsh（我们只装插件，不装宿主）
+    Die 'dsh 不在 PATH：执行层模式需要先装好 DSH；或改用全量模式（DSH_MODE=full）让脚本代装'
+  } else {
+    # 全量模式：install.ps1 会用 npm 把 DSH 装上（仅装 CLI，不影响桌面端数据）
+    Warn 'dsh 不在 PATH → 全量模式会通过 npm 安装 DSH CLI（约 1 分钟）'
+  }
 }
 
 Say 0 '下载仓库快照'
