@@ -2,6 +2,46 @@
 
 给 AI 代理的安装约定。**只需要本仓库地址**：按下面做，版本与环境会自动适配。
 
+## 只做三步（两个插件一次装完）
+
+要装的是**两个包**，缺一个都算失败：`dsh-purge-community`（官方）+ `dsh-exec`（本仓库）。
+
+1. 检查 `node -v` ≥ 18。不满足就停，别装 Node。
+2. 按平台跑一条命令：
+
+   Windows（PowerShell，一行）：
+
+   ```powershell
+   $f="$env:TEMP\g.ps1"; Remove-Item $f -Force -ErrorAction SilentlyContinue; irm "https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.ps1?r=$(Get-Random)" -OutFile $f -UseBasicParsing; $env:DSH_MODE="full"; powershell -NoProfile -ExecutionPolicy Bypass -File $f
+   ```
+
+   macOS / Linux：
+
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.sh | bash -s -- --full
+   ```
+
+   `full` = 两个包都装。脚本会自动判断：有无 `dsh` 命令（有→CLI 安装；只有客户端→文件级安装）。
+
+3. 验收：输出里必须同时出现这三行；再取两个版本号回报。
+
+   ```
+   OK  pwsh
+   OK  bundles 已包含两个插件
+   OK  两个 entry 已生效
+   ```
+
+   ```powershell
+   $p="$env:USERPROFILE\.dsh\profiles\desktop"
+   (Get-Content -Raw "$p\package.json" | ConvertFrom-Json).dsh.profile.bundles
+   (Get-Content -Raw "$p\node_modules\dsh-exec\package.json" | ConvertFrom-Json).version
+   (Get-Content -Raw "$p\node_modules\dsh-purge-community\package.json" | ConvertFrom-Json).version
+   ```
+
+   期望：`dsh-exec 0.6.1` + `dsh-purge-community 1.7.26`，bundles 里两个都在。
+
+任何一步失败就停下贴原始输出，不要重试、不要手改配置。**必须重启 DSH 后才生效**（桌面端连托盘一起退出）。
+
 ## 一句话版本
 
 Windows（PowerShell）：
