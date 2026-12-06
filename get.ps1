@@ -151,6 +151,8 @@ if ($mode -eq 'exec') {
   # 3) 显式传 -DshHome，避免子进程在非 Windows 上取不到 $env:USERPROFILE。
   $installPath = Join-Path $root.FullName 'install.ps1'
   # 分流：有 dsh CLI → 走 install.ps1；只有桌面客户端 → 走 install-client.ps1（文件级安装）
+  # 两个分支后续都靠这个定位仓库根目录（scriptblock 执行时 $PSScriptRoot 为空）
+  $env:DSH_INSTALL_ROOT = $root.FullName
   $clientPkg = Join-Path $dshHomeEarly ("profiles\" + $Profile + "\package.json")
   $clientScript = Join-Path $root.FullName 'install-client.ps1'
   if (-not (Get-Command dsh -ErrorAction SilentlyContinue) -and (Test-Path $clientPkg) -and (Test-Path $clientScript)) {

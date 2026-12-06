@@ -21,6 +21,14 @@
 # 全程不执行 pnpm、不触碰客户端安装目录。
 
 $ErrorActionPreference = 'Stop'
+
+# 仓库根目录：用 scriptblock 执行时 $Root 为空字符串，必须兜底
+#   1) get.ps1 传入的 $env:DSH_INSTALL_ROOT
+#   2) 本文件自身路径
+#   3) 当前工作目录
+if ($env:DSH_INSTALL_ROOT) { $Root = $env:DSH_INSTALL_ROOT }
+elseif ($Root) { $Root = $Root }
+else { $Root = (Get-Location).Path }
 function Say($n, $m) { Write-Host "`n[$n] $m" -ForegroundColor Cyan }
 function Ok($m) { Write-Host "      OK  $m" -ForegroundColor Green }
 function Warn($m) { Write-Host "      WARN  $m" -ForegroundColor Yellow }
@@ -49,7 +57,7 @@ $execName = 'dsh-exec-0.6.1.tgz'
 $execShaExpected = '4840f1878b5f3017c2699fdad39715778d9db48c3a5195a53b9fc1c40c7782c2'
 $purgeUrl = 'https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.7.26/dsh-purge-community-1.7.26.tgz'
 $tag = 'v1.7.8'
-$localSh = Join-Path $PSScriptRoot 'install.sh'
+$localSh = Join-Path $Root 'install.sh'
 if (Test-Path $localSh) {
   $shText = Get-Content -Raw -LiteralPath $localSh
   $m1 = [regex]::Match($shText, 'TAG="\$\{TAG:-(.+?)\}"'); if ($m1.Success) { $tag = $m1.Groups[1].Value }
@@ -145,8 +153,8 @@ Ok ("bundles: " + (($mf.dsh.profile.bundles | ForEach-Object { $_ }) -join ", ")
 
 Say 5 '合并配置'
 $patchPath = Join-Path $profileDir 'cordis.patch.yml'
-$template = Join-Path $PSScriptRoot 'config\cordis.patch.yml'
-$mergeConfig = Join-Path $PSScriptRoot 'scripts\merge-config.mjs'
+$template = Join-Path $Root 'config\cordis.patch.yml'
+$mergeConfig = Join-Path $Root 'scripts\merge-config.mjs'
 if ((Test-Path $mergeConfig) -and (Test-Path $template)) {
   if (Test-Path $patchPath) {
     Copy-Item $patchPath "$patchPath.bak-clientinstall-$(Get-Date -Format yyyyMMdd-HHmmss)" -Force
