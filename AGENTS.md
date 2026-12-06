@@ -49,7 +49,24 @@ OK  bundles: ... dsh-purge-community, dsh-exec
 OK  自检通过：两个包已就位且在 bundles 里
 ```
 
-退出码必须为 `0`。缺任何一条就停下，把最后 20 行原始输出贴给用户，**不要重试、不要手改配置**。
+退出码必须为 `0`。缺任何一条就停下，把最后 20 行原始输出贴给用户，**不要手改配置**。
+
+### 允许重试一次（仅限这两种情况）
+
+1. **上次失败是旧版本安装器的 bug**：如果报错里出现
+   `ConvertFrom-Json : ArgumentException` 或 `换行符/编码` 相关异常，那是 `3597d53` 之前版本的已知缺陷，
+   **用固定版本重跑一次**：
+
+   ```powershell
+   curl.exe -fL -o "$env:TEMP\dsh-install.ps1" https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/3597d53/install-cn.ps1
+   ```
+   ```powershell
+   powershell -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\dsh-install.ps1" -Profile desktop -Mode full
+   ```
+
+2. **上次失败是下载阶段**（`Connection was reset` / 超时 / 404）：换 jsDelivr 域名或改用固定 SHA 重跑一次。
+
+重试上限：**同一条命令最多 2 次**。第二次仍失败就停止，把输出交给用户。
 
 ## 装完取实际值回报（不要凭印象）
 
