@@ -72,7 +72,9 @@ if (-not (Get-Command dsh -ErrorAction SilentlyContinue)) {
 }
 
 Say 1 '下载两个包'
-$tmp = Join-Path $env:TEMP ("dsh-install-" + [guid]::NewGuid().ToString('N'))
+# 临时目录：Windows 用 %TEMP%；其它平台 $env:TEMP 可能为 null，退到 .NET 的 GetTempPath()
+$tmpBase = if ($env:TEMP) { $env:TEMP } elseif ($env:TMPDIR) { $env:TMPDIR } else { [System.IO.Path]::GetTempPath() }
+$tmp = Join-Path $tmpBase ("dsh-install-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 
 Write-Host '  purge: 官方 GitHub Release'
