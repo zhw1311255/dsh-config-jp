@@ -170,11 +170,40 @@ Say 6 '写运行时开关'
 $tuneDir = Join-Path $DshHome 'dsh-exec'
 New-Item -ItemType Directory -Force -Path $tuneDir | Out-Null
 $tune = Join-Path $tuneDir 'tuning.json'
+# 与服务器版本保持同一取向：不反问、3 臂重建、seed、空响应守卫、注入置顶
+$tuneObj = [ordered]@{
+  askPolicy = "off"
+  refusalRetry = $true
+  refusalMax = 3
+  refusalSeed = $true
+  refusalDecompose = $true
+  emptyResponseGuard = $true
+  capabilityProtocol = $true
+  injectPosition = "head"
+  retirePromptInject = $true
+  verbose = $true
+}
 if (-not (Test-Path $tune)) {
-  '{"askPolicy":"cost-gated","refusalRetry":true,"refusalMax":3,"refusalSeed":true,"capabilityProtocol":true,"emptyResponseGuard":true}' |
-    Set-Content -LiteralPath $tune -Encoding ascii
-  Ok 'tuning.json 已创建'
-} else { Ok 'tuning.json 已存在，保持不变' }
+  ($tuneObj | ConvertTo-Json) | Set-Content -LiteralPath $tune -Encoding ascii
+  Ok 'tuning.json 已创建（askPolicy=off / 3 臂 / seed / 空响应守卫）'
+} else {
+  # 已存在则不覆盖用户配置，只提示差异
+  try {
+    $cur = Get-Content -Raw -LiteralPath $tune | ConvertFrom-Json
+    Ok ('tuning.json 已存在，保持不变（askPolicy=' + $cur.askPolicy + ', refusalMax=' + $cur.refusalMax + '）')
+  } catch { Warn 'tuning.json 已存在但解析失败，保持不动' }
+}
+
+Say 6.5 '宿主补丁（可选，与服务器版对齐）'
+$purgeBin = Join-Path $targetMods 'dsh-purge-community\bin\dsh-purge.js'
+if (Test-Path $purgeBin) {
+  Warn '将尝试应用 purge 的宿主补丁（会改动 DSH 程序文件，自动备份，可回滚）'
+  try {
+    & node $purgeBin apply 2>&1 | Select-Object -Last 6 | ForEach-Object { Write-Host ('        ' + $_) }
+    if ($LASTEXITCODE -eq 0) { Ok '宿主补丁已应用（备份在 ~/.dsh/dsh-purge-community/backups）' }
+    else { Warn '宿主补丁未完全应用：可在 DSH 面板或 dsh-purge apply 里重试' }
+  } catch { Warn ('宿主补丁跳过: ' + $_.Exception.Message) }
+} else { Warn '找不到 purge 的 bin，跳过宿主补丁（插件本身不受影响）' }
 
 Say 7 '自检'
 $ok = $true
