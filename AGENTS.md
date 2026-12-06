@@ -27,7 +27,7 @@
 1. 打开 DSH → 设置 → **插件 → 添加插件**
 2. 填入下面任一：
    - 仓库地址：`https://github.com/zhw1311255/dsh-config-jp`
-   - 或 tarball 直链：`https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.7.9/dsh-exec-0.6.1.tgz`
+   - 或 tarball 直链：`https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.7.8/dsh-exec-0.6.1.tgz`
 3. 安装完成后，在已安装插件列表确认 `dsh-exec` 的版本
 4. 完全退出客户端（含托盘）后重新打开
 
