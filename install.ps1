@@ -163,7 +163,10 @@ if (-not $usedMerge) {
 Copy-Item (Join-Path $Root 'config\tuning.json') (Join-Path $DshHome 'dsh-exec\tuning.json') -Force
 Ok "cordis.patch.yml（合并）/ package.json（合并）/ tuning.json 已写入"
 
-if (-not (dsh --profile $Profile --dump-config > $null 2>&1)) {
+# 注意：PowerShell 的 if (-not (命令)) 判断的是输出而非退出码，
+# 命令成功但无输出时会被误判为失败（本轮实测踩到）。改为显式看 $LASTEXITCODE。
+dsh --profile $Profile --dump-config > $null 2>&1
+if ($LASTEXITCODE -ne 0) {
   $bakFile = Get-ChildItem $profileDir -Filter 'cordis.patch.yml.bak-preinstall-*' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
   if ($bakFile) { Copy-Item $bakFile.FullName $patchPath -Force; Warn "dump-config 失败，已从 $($bakFile.Name) 回滚" }
   Die '合并后的配置无法被 DSH 解析'

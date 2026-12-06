@@ -81,11 +81,23 @@ printf '\033[36mDSH 插件安装引导\033[0m  repo=%s/%s  ref=%s  mode=%s  prof
 say 0 '下载仓库快照'
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-URL="https://codeload.github.com/$REPO_OWNER/$REPO_NAME/tar.gz/refs/$([ "$REF" = "main" ] && echo heads || echo tags)/$REF"
+# 先解析 commit SHA 再按 SHA 下载：branch 快照会被 CDN 缓存，实测拿到过旧代码且不报错。
+API="https://api.github.com/repos/$REPO_OWNER/$REPO_NAME/commits/$REF"
+SHA=$(curl -sS --max-time 20 "$API" 2>/dev/null | grep -oE '"sha":"[0-9a-f]{40}' | head -1 | cut -d'"' -f4)
+if [ -n "$SHA" ]; then
+  URL="https://codeload.github.com/$REPO_OWNER/$REPO_NAME/tar.gz/$SHA"
+  echo "  commit: $SHA（不可变快照）"
+else
+  URL="https://codeload.github.com/$REPO_OWNER/$REPO_NAME/tar.gz/refs/$([ "$REF" = "main" ] && echo heads || echo tags)/$REF"
+  warn "无法解析 commit SHA（可能限流），退回分支快照"
+fi
 echo "  $URL"
 curl -fsSL --max-time 180 "$URL" -o "$TMP/repo.tar.gz" || die "下载失败（检查网络或换个 --ref）"
 mkdir -p "$TMP/repo" && tar -xzf "$TMP/repo.tar.gz" -C "$TMP/repo" --strip-components=1 || die "解包失败"
 [ -f "$TMP/repo/install.sh" ] || die "仓库快照里没有 install.sh"
+# 内容校验：防止 CDN 缓存导致拿到旧代码却静默成功（实测踩过）
+grep -q "bundles 已包含两个插件" "$TMP/repo/install.sh" || die "下载到的是旧版 install.sh（缓存？）。稍后重试或指定 --ref <tag>"
+grep -q "merge-package.mjs" "$TMP/repo/install.sh" || die "快照与预期不符：install.sh 未引用 merge-package.mjs"
 ok "仓库已就绪（$(du -sh "$TMP/repo" | cut -f1)）"
 
 say 1 '读取发布版本（单一事实源：install.sh）'

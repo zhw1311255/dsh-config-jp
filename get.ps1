@@ -59,13 +59,30 @@ Say 0 '下载仓库快照'
 $tmpBase = if ($env:TEMP) { $env:TEMP } elseif ($env:TMPDIR) { $env:TMPDIR } else { [System.IO.Path]::GetTempPath() }
 $tmp = Join-Path $tmpBase ("dsh-config-jp-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
-$seg = if ($Ref -eq 'main') { 'heads' } else { 'tags' }
-$url = "https://codeload.github.com/$RepoOwner/$RepoName/zip/refs/$seg/$Ref"
+# 先解析 commit SHA 再按 SHA 下载：branch 快照会被 CDN 缓存，实测拿到过旧代码且不报错。
+$sha = ''
+try {
+  $apiResp = Invoke-RestMethod -Uri "https://api.github.com/repos/$RepoOwner/$RepoName/commits/$Ref" -Headers @{ "User-Agent" = "dsh-config-jp" } -TimeoutSec 20
+  if ($apiResp.sha) { $sha = [string]$apiResp.sha }
+} catch { $sha = '' }
+if ($sha) {
+  $url = "https://codeload.github.com/$RepoOwner/$RepoName/zip/$sha"
+  Write-Host "  commit: $sha（不可变快照）"
+} else {
+  $seg = if ($Ref -eq 'main') { 'heads' } else { 'tags' }
+  $url = "https://codeload.github.com/$RepoOwner/$RepoName/zip/refs/$seg/$Ref"
+  Warn "无法解析 commit SHA（可能限流），退回分支快照"
+}
 $zip = Join-Path $tmp 'repo.zip'
 Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing
 Expand-Archive -Path $zip -DestinationPath (Join-Path $tmp 'repo') -Force
 $root = Get-ChildItem (Join-Path $tmp 'repo') -Directory | Select-Object -First 1
 if (-not $root -or -not (Test-Path (Join-Path $root.FullName 'install.ps1'))) { Die '仓库快照里没有 install.ps1' }
+# 内容校验：防止 CDN 缓存导致拿到旧代码却静默成功（实测踩过）
+$instRaw = Get-Content -Raw -LiteralPath (Join-Path $root.FullName 'install.ps1')
+if ($instRaw -notmatch '合并配置') { Die '下载到的是旧版 install.ps1（缓存？）。稍后重试或 -Ref <tag>' }
+$shRaw = Get-Content -Raw -LiteralPath (Join-Path $root.FullName 'install.sh')
+if ($shRaw -notmatch 'merge-package') { Die '快照与预期不符：install.sh 未引用 merge-package' }
 Ok "仓库已就绪（$($root.Name)）"
 
 Say 1 '读取发布版本（单一事实源：install.sh）'
