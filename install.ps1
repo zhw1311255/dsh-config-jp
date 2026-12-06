@@ -115,16 +115,60 @@ if ($LASTEXITCODE -ne 0) { Die 'purge 安装失败' }
 Ok 'purge 1.7.26'
 dsh plugin --profile $Profile add $execTgz
 if ($LASTEXITCODE -ne 0) { Die 'dsh-exec 安装失败' }
-Ok 'dsh-exec 0.2.0'
+# 版本从已装包读，不写死（install.sh 里踩过同样的坑：升级后仍显示旧版本号）
+$execVer = '?'
+try {
+  $execVer = ((Get-Content -Raw -LiteralPath (Join-Path $DshHome "profiles\$Profile\node_modules\dsh-exec\package.json")) | ConvertFrom-Json).version
+} catch { }
+Ok "dsh-exec $execVer"
 
-Say 3 '恢复配置'
+Say 3 '合并配置（保留你已有的模型设置）'
 $profileDir = Join-Path $DshHome "profiles\$Profile"
 New-Item -ItemType Directory -Force -Path $profileDir | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $DshHome 'dsh-exec') | Out-Null
-Copy-Item (Join-Path $Root 'config\cordis.patch.yml') (Join-Path $profileDir 'cordis.patch.yml') -Force
-Copy-Item (Join-Path $Root 'config\package.json')     (Join-Path $profileDir 'package.json') -Force
-Copy-Item (Join-Path $Root 'config\tuning.json')      (Join-Path $DshHome 'dsh-exec\tuning.json') -Force
-Ok 'cordis.patch.yml / package.json / tuning.json 已写入'
+
+$patchPath = Join-Path $profileDir 'cordis.patch.yml'
+$pkgPath   = Join-Path $profileDir 'package.json'
+if (Test-Path $patchPath) {
+  $bak = "$patchPath.bak-preinstall-" + (Get-Date -Format yyyyMMdd-HHmmss)
+  Copy-Item $patchPath $bak -Force
+  Write-Host "  已备份旧配置: $bak"
+}
+
+$mergeConfig  = Join-Path $Root 'scripts\merge-config.mjs'
+$mergePackage = Join-Path $Root 'scripts\merge-package.mjs'
+$usedMerge = $false
+if ((Test-Path $mergeConfig) -and (Test-Path $mergePackage)) {
+  # bundle 模式（dsh-exec 已在 bundles 里）时不能再写 - insert:，否则会插两个实例
+  $hasExecBundle = $false
+  if (Test-Path $pkgPath) {
+    try {
+      $mf = (Get-Content -Raw -LiteralPath $pkgPath) | ConvertFrom-Json
+      if ($mf.dsh.profile.bundles -contains 'dsh-exec') { $hasExecBundle = $true }
+    } catch { }
+  }
+  $mergeArgs = @('--template', (Join-Path $Root 'config\cordis.patch.yml'), '--target', $patchPath)
+  if ($hasExecBundle) { $mergeArgs += '--no-insert' }
+  & node $mergeConfig @mergeArgs
+  if ($LASTEXITCODE -ne 0) { Die '配置合并失败' }
+  & node $mergePackage --target $pkgPath
+  if ($LASTEXITCODE -ne 0) { Die 'package.json 合并失败' }
+  $usedMerge = $true
+}
+if (-not $usedMerge) {
+  # 兜底：没有合并脚本时退回覆盖（会丢掉已有 provider 设置，故给出明确警告）
+  Warn '没有 merge-config.mjs / merge-package.mjs，退回覆盖式配置（会丢失已有 provider）'
+  Copy-Item (Join-Path $Root 'config\cordis.patch.yml') $patchPath -Force
+}
+Copy-Item (Join-Path $Root 'config\tuning.json') (Join-Path $DshHome 'dsh-exec\tuning.json') -Force
+Ok "cordis.patch.yml（合并）/ package.json（合并）/ tuning.json 已写入"
+
+if (-not (dsh --profile $Profile --dump-config > $null 2>&1)) {
+  $bakFile = Get-ChildItem $profileDir -Filter 'cordis.patch.yml.bak-preinstall-*' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+  if ($bakFile) { Copy-Item $bakFile.FullName $patchPath -Force; Warn "dump-config 失败，已从 $($bakFile.Name) 回滚" }
+  Die '合并后的配置无法被 DSH 解析'
+}
+Ok '配置树可解析'
 
 Say 4 '退役 purge 的 prompt-inject（避免双份注入）'
 $inj = Join-Path $DshHome 'prompt-inject.md'
