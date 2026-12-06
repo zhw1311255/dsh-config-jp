@@ -194,6 +194,19 @@ if ($content -notmatch '(?m)^- id: dsh-exec$')  { Die 'dsh-exec entry 未生效'
 if ($content -notmatch '(?m)^- id: dsh-purge$') { Die 'dsh-purge entry 未生效' }
 Ok '两个 entry 已生效'
 
+# bundle 层校验：依赖里有 ≠ 会加载。缺 bundles 时插件不加载，
+# 表现为「装上了但模型照旧」——必须显式挡住（与 install.sh 同口径）。
+try {
+  $mf2 = (Get-Content -Raw -LiteralPath $pkgPath) | ConvertFrom-Json
+  foreach ($b in @('dsh-purge-community', 'dsh-exec')) {
+    if ($mf2.dsh.profile.bundles -notcontains $b) { Die "bundles 里缺少 $b（插件不会加载）" }
+  }
+  Ok 'bundles 已包含两个插件'
+} catch {
+  # Die 内部是 exit，不会走到这里；能到这里的都是解析异常
+  Die ("bundles 校验失败: " + $_.Exception.Message)
+}
+
 Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Host "`n部署完成" -ForegroundColor Green
