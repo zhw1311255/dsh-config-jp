@@ -22,7 +22,7 @@
       "author": "zhw1311255",
       "homepage": "https://github.com/zhw1311255/dsh-config-jp#readme",
       "repository": {
-        "url": "https://github.com/zhw1311255/dsh-inject"
+        "url": "https://github.com/zhw1311255/dsh-exec"
       },
       "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMxZjZmZWIiLz48dGV4dCB4PSIzMiIgeT0iNDUiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IndoaXRlIiBmb250LXNpemU9IjQwIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiI+RTwvdGV4dD48L3N2Zz4=",
       "versions": [
@@ -30,9 +30,9 @@
           "version": "0.6.1",
           "publishTimestamp": 1796550969,
           "source": {
-            "type": "tarball",
-            "url": "https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.7.8/dsh-exec-0.6.1.tgz",
-            "sha256": "4840f1878b5f3017c2699fdad39715778d9db48c3a5195a53b9fc1c40c7782c2"
+            "type": "git",
+            "url": "https://github.com/zhw1311255/dsh-exec",
+            "commit": "4f2f9ee4fdf3e8c0a39ad2684a7003ec1b1153c4"
           },
           "engines": {
             "dsh": ">=0.2.1-rc.1 <0.3.0"
