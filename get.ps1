@@ -1,0 +1,103 @@
+﻿# Windows 一行安装引导（不需要 git）
+#
+# 用法（PowerShell）：
+#   irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.ps1 | iex
+#
+# 参数（下载到本地再执行时可用）：
+#   -ExecOnly            只装 dsh-exec（适合已经装了 purge）
+#   -Profile desktop     默认 desktop（Windows 桌面端；CLI/Web 用 web）
+#   -Ref main            仓库版本，可给 tag
+#   -DryRun              只打印
+#
+# 环境变量透传：DSH_HOME / SKIP_PWSH=1 / WITH_OPENCV=1
+param(
+  [switch]$ExecOnly,
+  [ValidateSet('desktop','web')][string]$Profile = 'desktop',
+  [string]$Ref = 'main',
+  [switch]$DryRun
+)
+
+$ErrorActionPreference = 'Stop'
+$RepoOwner = 'zhw1311255'
+$RepoName  = 'dsh-config-jp'
+
+function Say($n, $m) { Write-Host "`n[$n] $m" -ForegroundColor Cyan }
+function Ok($m) { Write-Host "      OK  $m" -ForegroundColor Green }
+function Warn($m) { Write-Host "      WARN  $m" -ForegroundColor Yellow }
+function Die($m) { Write-Host "`nERROR  $m" -ForegroundColor Red; exit 1 }
+
+Write-Host "DSH 插件安装引导  repo=$RepoOwner/$RepoName  ref=$Ref  mode=$(if ($ExecOnly) {'exec'} else {'full'})  profile=$Profile" -ForegroundColor Cyan
+
+if (-not (Get-Command dsh -ErrorAction SilentlyContinue)) {
+  Die 'dsh 不在 PATH：先安装 DSH 桌面端或 npm i -g @deepseek-ai/dsh'
+}
+
+Say 0 '下载仓库快照'
+$tmp = Join-Path $env:TEMP ("dsh-config-jp-" + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+$seg = if ($Ref -eq 'main') { 'heads' } else { 'tags' }
+$url = "https://codeload.github.com/$RepoOwner/$RepoName/zip/refs/$seg/$Ref"
+$zip = Join-Path $tmp 'repo.zip'
+Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing
+Expand-Archive -Path $zip -DestinationPath (Join-Path $tmp 'repo') -Force
+$root = Get-ChildItem (Join-Path $tmp 'repo') -Directory | Select-Object -First 1
+if (-not $root -or -not (Test-Path (Join-Path $root.FullName 'install.ps1'))) { Die '仓库快照里没有 install.ps1' }
+Ok "仓库已就绪（$($root.Name)）"
+
+Say 1 '读取发布版本（单一事实源：install.sh）'
+$src = Get-Content (Join-Path $root.FullName 'install.sh') -Raw
+$tag     = [regex]::Match($src, 'TAG="\$\{TAG:-(.+?)\}"').Groups[1].Value
+$execName= [regex]::Match($src, 'EXEC_NAME="(.+?)"').Groups[1].Value
+$execSha = [regex]::Match($src, 'EXEC_SHA="(.+?)"').Groups[1].Value
+if (-not $tag -or -not $execName -or $execSha.Length -ne 64) { Die '无法从 install.sh 解析发布版本' }
+Ok "$tag / $execName / $($execSha.Substring(0,12))…"
+
+if ($DryRun) {
+  Say 2 'dry-run：将执行'
+  if ($ExecOnly) {
+    Write-Host "  下载 https://github.com/$RepoOwner/$RepoName/releases/download/$tag/$execName"
+    Write-Host "  校验 SHA256 → dsh plugin --profile $Profile add → 确保进 bundles"
+  } else {
+    Write-Host "  .\install.ps1 -Profile $Profile（临时目录里的仓库）"
+  }
+  Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+  exit 0
+}
+
+if ($ExecOnly) {
+  Say 2 '只装执行层 dsh-exec'
+  $asset = Join-Path $tmp $execName
+  $assetUrl = "https://github.com/$RepoOwner/$RepoName/releases/download/$tag/$execName"
+  Invoke-WebRequest -Uri $assetUrl -OutFile $asset -UseBasicParsing
+  $actual = (Get-FileHash $asset -Algorithm SHA256).Hash.ToLower()
+  if ($actual -ne $execSha) { Die "SHA256 不匹配：期望 $execSha 实际 $actual" }
+  Ok 'SHA256 校验通过'
+  dsh plugin --profile $Profile add $asset
+  if ($LASTEXITCODE -ne 0) { Die 'dsh plugin add 失败' }
+  $dshHome = if ($env:DSH_HOME) { $env:DSH_HOME } else { Join-Path $env:USERPROFILE '.dsh' }
+  $pkg = Join-Path $dshHome "profiles\$Profile\package.json"
+  $merge = Join-Path $root.FullName 'scripts\merge-package.mjs'
+  if ((Test-Path $pkg) -and (Test-Path $merge)) {
+    node $merge --target $pkg
+    if ($LASTEXITCODE -ne 0) { Warn 'bundles 校验脚本失败' }
+  }
+  Ok 'dsh-exec 已安装'
+} else {
+  Say 2 '完整安装（purge + dsh-exec）'
+  Push-Location $root.FullName
+  try {
+    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root.FullName 'install.ps1') -Profile $Profile
+    if ($LASTEXITCODE -ne 0) { Die 'install.ps1 失败' }
+  } finally {
+    Pop-Location
+  }
+}
+
+Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+
+Say 3 '下一步'
+Write-Host '  1) 密钥：写进 ~/.dsh/.env（变量名 = provider 的 apiKeyEnv），chmod 600（Windows 用 icacls）'
+Write-Host '  2) 重启 DSH'
+Write-Host '  3) 确认日志出现 [dsh-exec] <版本> ready: …'
+Write-Host '  4) 验收：scripts\verify.ps1（若已装 bash 可用 scripts/verify.sh）'
+Write-Host '  5) 面板：http://127.0.0.1:<端口>/dsh-exec'

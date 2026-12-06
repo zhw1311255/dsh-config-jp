@@ -28,6 +28,15 @@
 
 ## 二、安装（三种方式）
 
+### 方式 0：一行引导（最省事）
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.sh | bash -s -- --exec-only
+```
+
+它会自动：下载仓库快照 → 从 `install.sh` 读出当前发布版本与 SHA-256 → 下载并校验 →
+`dsh plugin add` → 确保进 `bundles`。不需要 git。
+
 ### 方式 1：从 Release 一条命令（推荐）
 
 ```bash

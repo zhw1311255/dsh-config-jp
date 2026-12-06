@@ -32,6 +32,53 @@
 
 ---
 
+## 一行安装（可直接分享）
+
+把仓库地址或下面这条命令给任何人，他就能装（**不需要 git、不需要先 clone**）：
+
+```bash
+# Linux / macOS
+curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.sh | bash
+
+# 只装执行层（对方已经装了 purge）
+curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.sh | bash -s -- --exec-only
+```
+
+```powershell
+# Windows（PowerShell）
+irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.ps1 | iex
+# 只装执行层
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.ps1))) -ExecOnly
+```
+
+引导脚本做四件事：下载仓库快照 → **从 install.sh 读出当前发布版本与 SHA-256**（单一事实源，
+不会和文档漂移）→ 装包（执行层模式会先校验 SHA-256）→ 打印下一步。它**不写密钥、不改宿主源码、不重启**。
+
+### 参数
+
+| 参数 | 作用 |
+|---|---|
+| `--exec-only` / `-ExecOnly` | 只装 `dsh-exec`（适合已有 purge 的机器） |
+| `--profile web\|desktop` | 目标 profile（Linux 默认 `web`，Windows 默认 `desktop`） |
+| `--ref <tag>` | 固定仓库版本（如 `v1.7.0`），默认跟随 `main` |
+| `--dry-run` / `-DryRun` | 只打印将要做什么 |
+
+环境变量透传：`DSH_HOME`、`SKIP_PWSH=1`、`WITH_OPENCV=1`、`WITH_EXAMPLE_PROVIDER=1`。
+
+### 关于"curl | bash"
+
+管道执行等于信任远端脚本。想稳妥就分两步：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.sh -o get.sh
+less get.sh          # 先看一遍
+bash get.sh
+```
+
+无论哪种方式，**插件包本身都会做 SHA-256 校验**（执行层模式显式比对，完整模式由 install.sh 比对）。
+
+---
+
 ## 文档导航
 
 | 想解决什么 | 看哪篇 |
@@ -1050,6 +1097,8 @@ install.ps1            Windows 一键：同上
 SHA256SUMS.txt         两个包的校验值（purge + dsh-exec）
 scripts/
   bootstrap.sh         Linux：装包 + 恢复配置 + 校验（手动备好 tgz 时用）
+  get.sh               一行引导（下载快照+校验+安装，不需要 git）
+  get.ps1              Windows 对应版本
   start-web.sh         Linux：加载 .env 启动 dsh web + cloudflared
   purge.sh             Linux：purge 专项（install/status/apply/revert）
   bootstrap.ps1        Windows：装包 + 恢复配置 + 校验（对应 bootstrap.sh）

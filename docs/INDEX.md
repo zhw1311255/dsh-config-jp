@@ -3,6 +3,7 @@
 | 文档 | 什么时候看 |
 |---|---|
 | [README](../README.md) | 第一次部署、要命令、要验收步骤 |
+| 一行安装（`get.sh` / `get.ps1`） | 分享给别人时只需一条命令，见 README「一行安装」 |
 | [ARCHITECTURE](ARCHITECTURE.md) | 想知道「为什么改了不生效」「段落在哪一层」 |
 | [CAPABILITIES](CAPABILITIES.md) | 模型说「我没有能力」、想在长会话省 token |
 | [ANTI-REFUSAL](ANTI-REFUSAL.md) | 模型推脱、想知道三臂原理与度量方法 |
