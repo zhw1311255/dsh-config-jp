@@ -54,6 +54,22 @@ irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.ps1 | ie
 引导脚本做四件事：下载仓库快照 → **从 install.sh 读出当前发布版本与 SHA-256**（单一事实源，
 不会和文档漂移）→ 装包（执行层模式会先校验 SHA-256）→ 打印下一步。它**不写密钥、不改宿主源码、不重启**。
 
+### Windows 上怎么选模式（iex 不能传参）
+
+PowerShell 的 `irm | iex` 不接受参数，所以用环境变量：
+
+```powershell
+# 全量：purge + dsh-exec 两个包都装
+$env:DSH_MODE="full"; irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.ps1 | iex
+
+# 只装执行层（机器上已有 purge）
+$env:DSH_MODE="exec"; irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.ps1 | iex
+```
+
+不设环境变量时**自动判断**：目标 profile 里已有 `dsh-purge-community` 就只加执行层，否则全量。
+
+其它可用变量：`$env:DSH_HOME`（DSH 数据目录）、`$env:DSH_PROFILE`（默认 desktop）。
+
 ### 参数
 
 | 参数 | 作用 |
@@ -561,6 +577,22 @@ Windows 一样（Node 跨平台，没有 bash 依赖）：
 node .\scripts\configure.mjs --provider openai --base-url https://api.openai.com/v1 `
   --key-env OPENAI_API_KEY --model gpt-4o-mini
 ```
+
+### Windows 上怎么选模式（iex 不能传参）
+
+PowerShell 的 `irm | iex` 不接受参数，所以用环境变量：
+
+```powershell
+# 全量：purge + dsh-exec 两个包都装
+$env:DSH_MODE="full"; irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.ps1 | iex
+
+# 只装执行层（机器上已有 purge）
+$env:DSH_MODE="exec"; irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.ps1 | iex
+```
+
+不设环境变量时**自动判断**：目标 profile 里已有 `dsh-purge-community` 就只加执行层，否则全量。
+
+其它可用变量：`$env:DSH_HOME`（DSH 数据目录）、`$env:DSH_PROFILE`（默认 desktop）。
 
 ### 参数说明
 
