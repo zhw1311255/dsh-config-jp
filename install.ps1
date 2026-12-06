@@ -9,7 +9,10 @@
 # 不做：不写密钥、不自动 apply 宿主补丁、不启动服务、不重启。
 param(
   [ValidateSet('desktop','web')][string]$Profile = 'desktop',
-  [string]$DshHome = (Join-Path $env:USERPROFILE '.dsh'),
+  # 默认 ~/.dsh；%USERPROFILE% 在非 Windows 上可能为空，故兜底到 $HOME
+  # 优先级：显式 -DshHome > $env:DSH_HOME > ~/.dsh
+  # 必须认 DSH_HOME，否则 `dsh plugin add` 把包装到 DSH_HOME、而配置写到 ~/.dsh，两边错位
+  [string]$DshHome = $(if ($env:DSH_HOME) { $env:DSH_HOME } elseif ($env:USERPROFILE) { Join-Path $env:USERPROFILE '.dsh' } else { Join-Path $HOME '.dsh' }),
   [string]$Tag = 'v1.7.0',
   [string]$DshVersion = '0.2.1-rc.5'
 )
@@ -69,6 +72,52 @@ if (-not (Get-Command dsh -ErrorAction SilentlyContinue)) {
   Ok "dsh $(& dsh --version 2>$null | Select-Object -Last 1)"
 } else {
   Ok "dsh 已存在 ($(& dsh --version 2>$null | Select-Object -Last 1))"
+}
+
+# ---- 工具层：模型能不能真正执行命令，取决于这里 ----
+# 宿主 tool-pwsh 调用 `pwsh -Command`（PowerShell 7），tool-bash 调用 `bash`。
+# 干净 Windows 通常两者都没有 → 插件装上了但模型无法动手续命令，必须在这里补齐。
+function Has($n) { return $null -ne (Get-Command $n -ErrorAction SilentlyContinue) }
+function PwshVer() {
+  try { return ((& pwsh -NoProfile -Command '$PSVersionTable.PSVersion.ToString()' 2>$null) -join '') } catch { return '?' }
+}
+
+Say '0.5' '工具层（模型能否执行命令）'
+if (Has 'pwsh') {
+  Ok "pwsh $(PwshVer)"
+} else {
+  Warn '缺少 PowerShell 7 → tool-pwsh 不可用，尝试自动安装（需要 winget 或 choco）'
+  $got = $false
+  if (Has 'winget') {
+    try {
+      winget install --id Microsoft.PowerShell -e --silent --accept-package-agreements --accept-source-agreements 2>&1 | Out-Null
+    } catch { }
+    if (Has 'pwsh') { $got = $true }
+  }
+  if (-not $got -and (Has 'choco')) {
+    try { choco install powershell-core -y --no-progress 2>&1 | Out-Null } catch { }
+    if (Has 'pwsh') { $got = $true }
+  }
+  if (-not $got) {
+    # 安装器常常已经落盘，只是当前会话 PATH 还没刷新
+    foreach ($c in @("$env:ProgramFiles\PowerShell\7\pwsh.exe", "$env:LOCALAPPDATA\Microsoft\WindowsApps\pwsh.exe")) {
+      if (Test-Path $c) { $env:PATH = (Split-Path $c) + ';' + $env:PATH; break }
+    }
+    if (Has 'pwsh') { $got = $true }
+  }
+  if ($got) {
+    Ok "pwsh $(PwshVer)（本次自动安装）"
+  } else {
+    Warn '自动安装失败：模型将无法执行命令。请手动安装后重跑本脚本：'
+    Write-Host '        winget install --id Microsoft.PowerShell -e'
+    Write-Host '        https://aka.ms/powershell-release?tag=stable'
+  }
+}
+
+if (Has 'bash') {
+  Ok 'bash 可用（tool-bash 可用）'
+} else {
+  Warn '未找到 bash（tool-bash 不可用；不影响 tool-pwsh）：winget install --id Git.Git -e 后重开终端'
 }
 
 Say 1 '下载两个包'
@@ -217,3 +266,6 @@ Write-Host '       （变量名与 provider 的 apiKeyEnv 一致）'
 Write-Host "  2) 重启 DSH"
 Write-Host "  3) 宿主补丁（可选）：.\scripts\purge.ps1 apply $Profile   然后重启"
 Write-Host '  4) 公网域名访问时，把域名加进 cordis.patch.yml 的 trustedHosts（见 README 第五章）'
+
+# 显式收尾：脚本前面跑过 winget/choco 等原生命令，避免  残留导致退出码非 0
+exit 0
