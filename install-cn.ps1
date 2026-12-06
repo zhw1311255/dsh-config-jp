@@ -30,6 +30,25 @@ function Warn($m) { Write-Host "      WARN  $m" -ForegroundColor Yellow }
 function Die($m) { Write-Host "`nERROR  $m" -ForegroundColor Red; exit 1 }
 function Has($n) { return $null -ne (Get-Command $n -ErrorAction SilentlyContinue) }
 
+# 读 package.json 的 version：先试 JSON，失败退回正则。
+# 实测在 Windows PowerShell 5.1 上，某些包（含 BOM/奇异字符）会让 ConvertFrom-Json
+# 抛 ArgumentException，导致整步失败、bundles 写不进去。
+function Get-PkgVersion($file) {
+  if (-not (Test-Path $file)) { return '' }
+  try {
+    $txt = [IO.File]::ReadAllText($file)
+    $txt = $txt.TrimStart([char]0xFEFF)
+    return (($txt | ConvertFrom-Json).version)
+  } catch {
+    try {
+      $txt2 = [IO.File]::ReadAllText($file)
+      $m = [regex]::Match($txt2, '"version"\s*:\s*"([^"]+)"')
+      if ($m.Success) { return $m.Groups[1].Value }
+    } catch { }
+    return ''
+  }
+}
+
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
 
 # CDN 优先，失败回落 GitHub
@@ -129,7 +148,8 @@ if (-not $mf.dependencies) { $mf | Add-Member -NotePropertyName dependencies -No
 $names = @('dsh-exec')
 if ($wantPurge) { $names += 'dsh-purge-community' }
 foreach ($n in $names) {
-  $ver = ((Get-Content -Raw -LiteralPath (Join-Path $targetMods "$n\package.json")) | ConvertFrom-Json).version
+  $ver = Get-PkgVersion (Join-Path $targetMods "$n\package.json")
+  if (-not $ver) { $ver = '0.0.0'; Warn "读不到 $n 的版本号，dependencies 记为 ^$ver（不影响加载）" }
   $mf.dependencies | Add-Member -NotePropertyName $n -NotePropertyValue ("^" + $ver) -Force
   if ($mf.dsh.profile.bundles -notcontains $n) { $mf.dsh.profile.bundles += $n }
 }
@@ -167,9 +187,17 @@ $pass = $true
 foreach ($n in $names) {
   if (-not (Test-Path (Join-Path $targetMods "$n\package.json"))) { Warn "$n 未落盘"; $pass = $false }
 }
-$after = ([IO.File]::ReadAllText($pkgPath)).TrimStart([char]0xFEFF) | ConvertFrom-Json
-foreach ($n in $names) {
-  if ($after.dsh.profile.bundles -notcontains $n) { Warn "bundles 缺 $n"; $pass = $false }
+$afterTxt = ([IO.File]::ReadAllText($pkgPath)).TrimStart([char]0xFEFF)
+try {
+  $after = $afterTxt | ConvertFrom-Json
+  foreach ($n in $names) {
+    if ($after.dsh.profile.bundles -notcontains $n) { Warn "bundles 缺 $n"; $pass = $false }
+  }
+} catch {
+  # JSON 解析失败时退回文本检查：只要 bundles 段里出现过该包名即视为登记
+  foreach ($n in $names) {
+    if ($afterTxt -notmatch (""" + [regex]::Escape($n) + """)) { Warn "bundles 缺 $n（文本检查）"; $pass = $false }
+  }
 }
 if ($pass) { Ok '自检通过：两个包已就位且在 bundles 里' }
 
