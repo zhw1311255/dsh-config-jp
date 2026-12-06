@@ -20,6 +20,9 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
+# Windows 10 默认可能没开 TLS 1.2，直连 GitHub 会握手失败
+try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
+
 # 模式优先级：参数 > DSH_MODE 环境变量 > auto（看目标 profile 里是否已装 purge）
 # Windows 上 irm | iex 不能传参数，所以用环境变量选模式。
 $dshHomeEarly = if ($env:DSH_HOME) { $env:DSH_HOME } else { Join-Path $env:USERPROFILE '.dsh' }
@@ -74,7 +77,17 @@ if ($sha) {
   Warn "无法解析 commit SHA（可能限流），退回分支快照"
 }
 $zip = Join-Path $tmp 'repo.zip'
-Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing
+$dlOk = $false
+for ($i = 1; $i -le 3; $i++) {
+  try {
+    if (Test-Path $zip) { Remove-Item $zip -Force -ErrorAction SilentlyContinue }
+    Invoke-WebRequest -Uri $url -OutFile $zip -UseBasicParsing -TimeoutSec 300
+    if ((Test-Path $zip) -and ((Get-Item $zip).Length -gt 0)) { $dlOk = $true; break }
+  } catch {
+    if ($i -lt 3) { Start-Sleep -Seconds (2 * $i) } else { Write-Host ('      下载失败：' + $_.Exception.Message) -ForegroundColor DarkYellow }
+  }
+}
+if (-not $dlOk) { Die '仓库快照下载失败（重试 3 次）' }
 Expand-Archive -Path $zip -DestinationPath (Join-Path $tmp 'repo') -Force
 $root = Get-ChildItem (Join-Path $tmp 'repo') -Directory | Select-Object -First 1
 if (-not $root -or -not (Test-Path (Join-Path $root.FullName 'install.ps1'))) { Die '仓库快照里没有 install.ps1' }

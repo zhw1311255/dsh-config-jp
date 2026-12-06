@@ -1,4 +1,4 @@
-﻿# 一键部署 dsh-config-jp 到本机（官方 purge + 独立 dsh-exec）
+# 一键部署 dsh-config-jp 到本机（官方 purge + 独立 dsh-exec）
 #
 # 用法:
 #   .\install.ps1                        # 默认 profile=desktop
@@ -18,6 +18,59 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+
+# ---- Windows 10 加固：默认可能没开 TLS 1.2 → 下载直接失败 ----
+try {
+  [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls11
+} catch { }
+
+# 刷新 PATH：npm -g 装完、MSI 装完都需要重新读取机器/用户 PATH 才能找到新命令
+function Refresh-Path {
+  $m = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+  $u = [Environment]::GetEnvironmentVariable('Path', 'User')
+  $env:PATH = (@($m, $u) | Where-Object { $_ }) -join ';'
+}
+
+# 带重试的下载：网络抖动是 Windows 上最常见的失败原因
+function Get-File($uri, $out, $tries = 3) {
+  for ($i = 1; $i -le $tries; $i++) {
+    try {
+      if (Test-Path $out) { Remove-Item $out -Force -ErrorAction SilentlyContinue }
+      Invoke-WebRequest -Uri $uri -OutFile $out -UseBasicParsing -TimeoutSec 300
+      if ((Test-Path $out) -and ((Get-Item $out).Length -gt 0)) { return $true }
+    } catch {
+      if ($i -eq $tries) { Write-Host ('      下载失败（第 ' + $i + ' 次）：' + $_.Exception.Message) -ForegroundColor DarkYellow }
+      else { Start-Sleep -Seconds (2 * $i) }
+    }
+  }
+  return $false
+}
+
+# 安装 PowerShell 7 的三档兜底：winget → choco → 官方 MSI（Win10 常常没有 winget）
+function Install-Pwsh {
+  if (Has 'winget') {
+    try { winget install --id Microsoft.PowerShell -e --silent --accept-package-agreements --accept-source-agreements 2>&1 | Out-Null } catch { }
+    Refresh-Path; if (Has 'pwsh') { return $true }
+  }
+  if (Has 'choco') {
+    try { choco install powershell-core -y --no-progress 2>&1 | Out-Null } catch { }
+    Refresh-Path; if (Has 'pwsh') { return $true }
+  }
+  # 工具层在下载步骤之前执行，此时 $tmp 还没创建，必须自带临时路径
+  $msi = Join-Path ([IO.Path]::GetTempPath()) 'pwsh.msi'
+  $url = 'https://github.com/PowerShell/PowerShell/releases/download/v7.4.6/PowerShell-7.4.6-win-x64.msi'
+  if (Get-File $url $msi 2) {
+    try {
+      Start-Process msiexec.exe -ArgumentList @('/i', $msi, '/quiet', '/norestart', 'ADD_PATH=1', 'ENABLE_PSREMOTING=0') -Wait -NoNewWindow
+      Refresh-Path
+      if (Has 'pwsh') { return $true }
+    } catch { }
+  }
+  foreach ($c in @("$env:ProgramFiles\PowerShell\7\pwsh.exe", "$env:LOCALAPPDATA\Microsoft\WindowsApps\pwsh.exe")) {
+    if (Test-Path $c) { $env:PATH = (Split-Path $c) + ';' + $env:PATH; if (Has 'pwsh') { return $true } }
+  }
+  return $false
+}
 
 $Repo      = 'zhw1311255/dsh-config-jp'
 $PurgeUrl  = 'https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.7.26/dsh-purge-community-1.7.26.tgz'
@@ -54,6 +107,7 @@ if (-not (Get-Command npm  -ErrorAction SilentlyContinue)) { Die '需要 npm（�
 if (-not (Get-Command pnpm -ErrorAction SilentlyContinue)) {
   Write-Host '  安装 pnpm ...'
   npm i -g pnpm --no-fund --no-audit | Out-Null
+  Refresh-Path
   if ($LASTEXITCODE -ne 0) { Die 'pnpm 安装失败' }
   # npm 全局 bin 可能不在当前会话 PATH
   $npmBin = Join-Path (Split-Path (Get-Command npm).Source -Parent) ''
@@ -66,8 +120,9 @@ if (-not (Get-Command pnpm -ErrorAction SilentlyContinue)) {
 if (-not (Get-Command dsh -ErrorAction SilentlyContinue)) {
   Write-Host "  安装 DSH $DshVersion ..."
   $dshTgz = Join-Path $env:TEMP "dsh-$DshVersion.tgz"
-  Invoke-WebRequest -Uri "https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-$DshVersion.tgz" -OutFile $dshTgz -UseBasicParsing
+  if (-not (Get-File "https://registry.npmjs.org/@deepseek-ai/dsh/-/dsh-$DshVersion.tgz" $dshTgz)) { Die 'DSH 下载失败（重试 3 次）' }
   npm i -g $dshTgz --no-fund --no-audit | Out-Null
+  Refresh-Path
   if ($LASTEXITCODE -ne 0) { Die 'DSH 安装失败' }
   Ok "dsh $(& dsh --version 2>$null | Select-Object -Last 1)"
 } else {
@@ -88,12 +143,7 @@ if (Has 'pwsh') {
 } else {
   Warn '缺少 PowerShell 7 → tool-pwsh 不可用，尝试自动安装（需要 winget 或 choco）'
   $got = $false
-  if (Has 'winget') {
-    try {
-      winget install --id Microsoft.PowerShell -e --silent --accept-package-agreements --accept-source-agreements 2>&1 | Out-Null
-    } catch { }
-    if (Has 'pwsh') { $got = $true }
-  }
+  $got = Install-Pwsh
   if (-not $got -and (Has 'choco')) {
     try { choco install powershell-core -y --no-progress 2>&1 | Out-Null } catch { }
     if (Has 'pwsh') { $got = $true }
@@ -128,7 +178,7 @@ New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 
 Write-Host '  purge: 官方 GitHub Release'
 $purgeTgz = Join-Path $tmp 'purge.tgz'
-Invoke-WebRequest -Uri $PurgeUrl -OutFile $purgeTgz -UseBasicParsing
+if (-not (Get-File $PurgeUrl $purgeTgz)) { Die 'purge 下载失败（重试 3 次）' }
 $actual = (Get-FileHash $purgeTgz -Algorithm SHA256).Hash.ToLower()
 if ($actual -ne $PurgeSha) { Die "purge SHA256 不匹配: $actual" }
 Ok 'purge 校验通过'
@@ -148,7 +198,7 @@ if ($ghOk) {
   $headers = @{}
   if ($env:GITHUB_TOKEN) { $headers['Authorization'] = "Bearer $($env:GITHUB_TOKEN)" }
   try {
-    Invoke-WebRequest -Uri $execUrl -OutFile $execTgz -UseBasicParsing -Headers $headers
+    if (-not (Get-File $execUrl $execTgz)) { Die 'dsh-exec 下载失败（重试 3 次）' }
   } catch {
     Die 'dsh-exec 下载失败（私有仓库需 gh auth login 或设置 GITHUB_TOKEN）'
   }
@@ -159,11 +209,21 @@ if ($actual -ne $ExecSha) { Die "dsh-exec SHA256 不匹配: $actual" }
 Ok 'dsh-exec 校验通过'
 
 Say 2 '安装两个包'
-dsh plugin --profile $Profile add $purgeTgz
-if ($LASTEXITCODE -ne 0) { Die 'purge 安装失败' }
+$okPurge = $false
+for ($i = 1; $i -le 3; $i++) {
+  dsh plugin --profile $Profile add $purgeTgz
+  if ($LASTEXITCODE -eq 0) { $okPurge = $true; break }
+  Refresh-Path; Start-Sleep -Seconds (2 * $i)
+}
+if (-not $okPurge) { Die 'purge 安装失败（重试 3 次）' }
 Ok 'purge 1.7.26'
-dsh plugin --profile $Profile add $execTgz
-if ($LASTEXITCODE -ne 0) { Die 'dsh-exec 安装失败' }
+$okExec = $false
+for ($i = 1; $i -le 3; $i++) {
+  dsh plugin --profile $Profile add $execTgz
+  if ($LASTEXITCODE -eq 0) { $okExec = $true; break }
+  Refresh-Path; Start-Sleep -Seconds (2 * $i)
+}
+if (-not $okExec) { Die 'dsh-exec 安装失败（重试 3 次）' }
 # 版本从已装包读，不写死（install.sh 里踩过同样的坑：升级后仍显示旧版本号）
 $execVer = '?'
 try {
@@ -259,6 +319,54 @@ try {
 Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Host "`n部署完成" -ForegroundColor Green
+Say 6 '自检与自动修复'
+
+# 1) 两包是否真的落盘；缺了就再装一次（复用已下载的 tgz）
+$missing = @()
+foreach ($n in @('dsh-purge-community', 'dsh-exec')) {
+  $probe = Join-Path $profileDir "node_modules\$n\package.json"
+  if (-not (Test-Path $probe)) { $missing += $n }
+}
+if ($missing.Count -gt 0) {
+  Warn ('未落盘: ' + ($missing -join ', ') + ' → 自动重装')
+  foreach ($n in $missing) {
+    $tgz = if ($n -eq 'dsh-purge-community') { $purgeTgz } else { $execTgz }
+    for ($i = 1; $i -le 2; $i++) {
+      dsh plugin --profile $Profile add $tgz
+      if ($LASTEXITCODE -eq 0) { break }
+      Refresh-Path; Start-Sleep -Seconds 2
+    }
+  }
+}
+
+# 2) bundles 缺项自动补（依赖里有 ≠ 会加载；这是最常见的「装了没生效」）
+try {
+  $rawPkg = ([IO.File]::ReadAllText($pkgPath)).TrimStart([char]0xFEFF)
+  $mf3 = $rawPkg | ConvertFrom-Json
+  $changed = $false
+  foreach ($b in @('dsh-purge-community', 'dsh-exec')) {
+    $installed = Test-Path (Join-Path $profileDir "node_modules\$b\package.json")
+    if ($installed -and ($mf3.dsh.profile.bundles -notcontains $b)) {
+      $mf3.dsh.profile.bundles += $b
+      $changed = $true
+      Warn "bundles 缺 $b → 已自动补入"
+    }
+  }
+  if ($changed) {
+    # 必须无 BOM 写回：PS 5.1 的 Set-Content -Encoding utf8 会加 BOM，宿主解析会失败
+    $json = ($mf3 | ConvertTo-Json -Depth 20)
+    [IO.File]::WriteAllText($pkgPath, $json + [Environment]::NewLine, (New-Object System.Text.UTF8Encoding($false)))
+  }
+} catch { Warn ('bundles 自检失败: ' + $_.Exception.Message) }
+
+# 3) 汇总：把三项判定再打一遍，便于一眼确认
+$finalOk = $true
+foreach ($b in @('dsh-purge-community', 'dsh-exec')) {
+  if (-not (Test-Path (Join-Path $profileDir "node_modules\$b\package.json"))) { $finalOk = $false }
+}
+if ($finalOk) { Ok '自检通过：两个包都在' } else { Warn '自检未通过：仍有包缺失，请看上面的输出' }
+if (Has 'pwsh') { Ok '工具层可用（pwsh）' } else { Warn '工具层不可用（缺 pwsh）：模型无法执行命令，请手动安装 PowerShell 7 后重跑' }
+
 Write-Host "`n下一步："
 Write-Host "  1) 写密钥到 $DshHome\.env（本脚本不处理）"
 Write-Host '       OPENAI_API_KEY=sk-...'
