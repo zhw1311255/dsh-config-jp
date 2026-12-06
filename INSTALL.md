@@ -5,13 +5,13 @@
 ## Windows（PowerShell）
 
 ```powershell
-$f="$env:TEMP\g.ps1"; irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.4/get.ps1 -OutFile $f -UseBasicParsing; $env:DSH_MODE="full"; powershell -NoProfile -ExecutionPolicy Bypass -File $f
+$f="$env:TEMP\g.ps1"; irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.7/get.ps1 -OutFile $f -UseBasicParsing; $env:DSH_MODE="full"; powershell -NoProfile -ExecutionPolicy Bypass -File $f
 ```
 
 ## macOS / Linux
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.4/get.sh | bash -s -- --full
+curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.7/get.sh | bash -s -- --full
 ```
 
 ## 已有 purge，只加执行层

@@ -1,4 +1,4 @@
-# 一键部署 dsh-config-jp 到本机（官方 purge + 独立 dsh-exec）
+﻿# 一键部署 dsh-config-jp 到本机（官方 purge + 独立 dsh-exec）
 #
 # 用法:
 #   .\install.ps1                        # 默认 profile=desktop
