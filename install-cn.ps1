@@ -1,0 +1,182 @@
+﻿# DSH 分离版安装器（免 Node、走 jsDelivr CDN，适合连不上 GitHub 的机器）
+#
+# 用法（两条分开执行，不要合并）：
+#   curl.exe -fL -o "$env:TEMP\dsh-install.ps1" https://cdn.jsdelivr.net/gh/zhw1311255/dsh-config-jp@main/install-cn.ps1
+#   powershell -NoProfile -ExecutionPolicy Bypass -File "$env:TEMP\dsh-install.ps1"
+#
+# 参数：
+#   -Profile desktop|web    默认 desktop
+#   -Mode full|exec         默认 full（两个包都装）
+#   -DryRun                 只打印将做什么
+#
+# 它做什么：从 CDN 下载两个 tgz → tar 解包 → 复制进 profile → 更新 package.json →
+# 写 cordis.patch.yml（缺工具条目时）→ 写 tuning.json → 自检。
+# 不做：不改 DSH 程序、不写密钥、不重启。
+
+param(
+  [ValidateSet('desktop', 'web')][string]$Profile = 'desktop',
+  [ValidateSet('full', 'exec')][string]$Mode = 'full',
+  [switch]$DryRun
+)
+
+$ErrorActionPreference = 'Stop'
+$CDN = 'https://cdn.jsdelivr.net/gh/zhw1311255/dsh-config-jp@main'
+$GH = 'https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main'
+$DshHome = if ($env:DSH_HOME) { $env:DSH_HOME } else { Join-Path $env:USERPROFILE '.dsh' }
+
+function Say($n, $m) { Write-Host "`n[$n] $m" -ForegroundColor Cyan }
+function Ok($m) { Write-Host "      OK  $m" -ForegroundColor Green }
+function Warn($m) { Write-Host "      WARN  $m" -ForegroundColor Yellow }
+function Die($m) { Write-Host "`nERROR  $m" -ForegroundColor Red; exit 1 }
+function Has($n) { return $null -ne (Get-Command $n -ErrorAction SilentlyContinue) }
+
+try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
+
+# CDN 优先，失败回落 GitHub
+function Get-Url($rel, $out) {
+  foreach ($base in @($CDN, $GH)) {
+    try {
+      if (Test-Path $out) { Remove-Item $out -Force -ErrorAction SilentlyContinue }
+      Invoke-WebRequest -Uri "$base/$rel" -OutFile $out -UseBasicParsing -TimeoutSec 180
+      if ((Test-Path $out) -and (Get-Item $out).Length -gt 0) { return $true }
+    } catch { }
+  }
+  return $false
+}
+
+Write-Host "DSH 分离版安装器（免 Node）  profile=$Profile  mode=$Mode" -ForegroundColor Cyan
+
+$profileDir = Join-Path $DshHome "profiles\$Profile"
+$pkgPath = Join-Path $profileDir 'package.json'
+if (-not (Test-Path $pkgPath)) {
+  Die "找不到 $pkgPath`n先启动一次 DSH 桌面端，让它生成该目录，再运行本脚本"
+}
+
+Say 0 '前置检查'
+if (-not (Has 'tar')) { Die '缺少 tar（Windows 10 1803+ 自带；请升级系统或手动解压）' }
+Ok 'tar 可用'
+if (-not (Has 'node')) { Warn 'node 不可用（不影响本安装器）' } else { Ok ("node " + (& node -v)) }
+Ok "profile: $profileDir"
+
+if ($DryRun) {
+  Say 'dry-run' '将执行'
+  Write-Host "  下载 dsh-exec-0.6.1.tgz 与 purge 包（CDN：$CDN/dist/）"
+  Write-Host "  解包并复制到 $profileDir\node_modules"
+  Write-Host '  更新 package.json 的 dependencies 与 bundles'
+  Write-Host '  必要时写 cordis.patch.yml（启用工具/审批/沙箱条目）'
+  Write-Host '  写 tuning.json（askPolicy=off / 3 臂 / seed）'
+  exit 0
+}
+
+Say 1 '下载安装包'
+$tmp = Join-Path ([IO.Path]::GetTempPath()) ("dsh-cn-" + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+$execTgz = Join-Path $tmp 'dsh-exec.tgz'
+if (-not (Get-Url 'dist/dsh-exec-0.6.1.tgz' $execTgz)) { Die 'dsh-exec 下载失败（CDN 与 GitHub 都不通）' }
+Ok ("dsh-exec " + [math]::Round((Get-Item $execTgz).Length / 1KB, 1) + " KB")
+$wantPurge = $Mode -eq 'full'
+$purgeTgz = Join-Path $tmp 'purge.tgz'
+if ($wantPurge) {
+  if (-not (Get-Url 'dist/dsh-purge-community-1.7.26.tgz' $purgeTgz)) { Die 'purge 下载失败' }
+  Ok ("purge " + [math]::Round((Get-Item $purgeTgz).Length / 1KB, 1) + " KB")
+}
+
+Say 2 '解包'
+$x1 = Join-Path $tmp 'x1'; $x2 = Join-Path $tmp 'x2'
+New-Item -ItemType Directory -Force -Path $x2 -ErrorAction SilentlyContinue | Out-Null
+New-Item -ItemType Directory -Force -Path $x1 | Out-Null
+& tar -xzf $execTgz -C $x1
+if ($LASTEXITCODE -ne 0) { Die 'dsh-exec 解包失败' }
+$execSrc = Join-Path $x1 'package'
+if ($wantPurge) {
+  New-Item -ItemType Directory -Force -Path $x2 | Out-Null
+  & tar -xzf $purgeTgz -C $x2
+  if ($LASTEXITCODE -ne 0) { Die 'purge 解包失败' }
+}
+Ok '解包完成'
+
+Say 3 '复制进 profile'
+$targetMods = Join-Path $profileDir 'node_modules'
+New-Item -ItemType Directory -Force -Path $targetMods | Out-Null
+foreach ($pair in @(@('dsh-exec', $execSrc))) {
+  $dst = Join-Path $targetMods $pair[0]
+  if (Test-Path $dst) { Remove-Item $dst -Recurse -Force }
+  Copy-Item $pair[1] $dst -Recurse -Force
+  Ok ("复制 " + $pair[0])
+}
+if ($wantPurge) {
+  $dst = Join-Path $targetMods 'dsh-purge-community'
+  if (Test-Path $dst) { Remove-Item $dst -Recurse -Force }
+  Copy-Item (Join-Path $x2 'package') $dst -Recurse -Force
+  Ok '复制 dsh-purge-community'
+  # purge 依赖 yaml：profile 里没有就从包里带的 node_modules 或 CDN 拿
+  if (-not (Test-Path (Join-Path $targetMods 'yaml'))) {
+    $yamlTgz = Join-Path $tmp 'yaml.tgz'
+    if (Get-Url 'dist/yaml-2.9.1.tgz' $yamlTgz) {
+      $xy = Join-Path $tmp 'xy'; New-Item -ItemType Directory -Force -Path $xy | Out-Null
+      & tar -xzf $yamlTgz -C $xy
+      if (Test-Path (Join-Path $xy 'package')) {
+        Copy-Item (Join-Path $xy 'package') (Join-Path $targetMods 'yaml') -Recurse -Force
+        Ok '补依赖 yaml'
+      }
+    } else { Warn 'yaml 依赖未取到（purge 的部分功能会缺失）' }
+  } else { Ok '依赖 yaml 已存在' }
+}
+
+Say 4 '更新 package.json'
+Copy-Item $pkgPath "$pkgPath.bak-cn" -Force
+$raw = ([IO.File]::ReadAllText($pkgPath)).TrimStart([char]0xFEFF)
+$mf = $raw | ConvertFrom-Json
+if (-not $mf.dependencies) { $mf | Add-Member -NotePropertyName dependencies -NotePropertyValue ([pscustomobject]@{}) -Force }
+$names = @('dsh-exec')
+if ($wantPurge) { $names += 'dsh-purge-community' }
+foreach ($n in $names) {
+  $ver = ((Get-Content -Raw -LiteralPath (Join-Path $targetMods "$n\package.json")) | ConvertFrom-Json).version
+  $mf.dependencies | Add-Member -NotePropertyName $n -NotePropertyValue ("^" + $ver) -Force
+  if ($mf.dsh.profile.bundles -notcontains $n) { $mf.dsh.profile.bundles += $n }
+}
+[IO.File]::WriteAllText($pkgPath, (($mf | ConvertTo-Json -Depth 20) + [Environment]::NewLine), (New-Object System.Text.UTF8Encoding($false)))
+Ok ("bundles: " + ($mf.dsh.profile.bundles -join ', '))
+
+Say 5 '配置（工具/审批/沙箱）'
+$patchPath = Join-Path $profileDir 'cordis.patch.yml'
+$needPatch = $true
+if (Test-Path $patchPath) {
+  $cur = Get-Content -Raw -LiteralPath $patchPath
+  if ($cur -match 'tool-pwsh') { $needPatch = $false }
+}
+if ($needPatch) {
+  $tpl = Join-Path $tmp 'cordis.patch.yml'
+  if (Get-Url 'config/cordis.patch.yml' $tpl) {
+    if (Test-Path $patchPath) { Copy-Item $patchPath "$patchPath.bak-cn" -Force }
+    Copy-Item $tpl $patchPath -Force
+    Ok 'cordis.patch.yml 已写入（启用 tool-bash/pwsh/jobs、approval、sandbox）'
+  } else { Warn '配置模板取不到，跳过（插件仍会加载，但工具可能仍是禁用状态）' }
+} else { Ok 'cordis.patch.yml 已含工具条目，保持不动' }
+
+Say 6 '运行时开关'
+$tuneDir = Join-Path $DshHome 'dsh-exec'
+New-Item -ItemType Directory -Force -Path $tuneDir | Out-Null
+$tune = Join-Path $tuneDir 'tuning.json'
+if (-not (Test-Path $tune)) {
+  '{"askPolicy":"off","refusalRetry":true,"refusalMax":3,"refusalSeed":true,"refusalDecompose":true,"emptyResponseGuard":true,"capabilityProtocol":true,"injectPosition":"head","retirePromptInject":true,"verbose":true}' |
+    Set-Content -LiteralPath $tune -Encoding ascii
+  Ok 'tuning.json 已创建（askPolicy=off / 3 臂 / seed）'
+} else { Ok 'tuning.json 已存在，保持不变' }
+
+Say 7 '自检'
+$pass = $true
+foreach ($n in $names) {
+  if (-not (Test-Path (Join-Path $targetMods "$n\package.json"))) { Warn "$n 未落盘"; $pass = $false }
+}
+$after = ([IO.File]::ReadAllText($pkgPath)).TrimStart([char]0xFEFF) | ConvertFrom-Json
+foreach ($n in $names) {
+  if ($after.dsh.profile.bundles -notcontains $n) { Warn "bundles 缺 $n"; $pass = $false }
+}
+if ($pass) { Ok '自检通过：两个包已就位且在 bundles 里' }
+
+Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+
+Write-Host "`n下一步：完全退出 DSH（含托盘）后重新打开。" -ForegroundColor Cyan
+Write-Host '日志出现 [dsh-exec] ... ready: arms=3 ask=off ... 即生效。'
+exit $(if ($pass) { 0 } else { 1 })
