@@ -11,29 +11,33 @@
 
 ## 一行版提示词（最省事，先试这个）
 
-把下面三行发给 AI：
+把下面整段发给能执行命令的 AI：
 
 ```text
-请在这台机器上执行下面这条命令，并把完整输出原样贴给我（不要只总结）：
+在这台机器上安装 DSH 插件（两个包：官方 dsh-purge-community + 执行层 dsh-exec）。
 
-curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.sh | bash -s -- --profile web
+先判断系统：
+- Windows：
+    $f = Join-Path $env:TEMP 'dsh-get.ps1'
+    irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.1/get.ps1 -OutFile $f -UseBasicParsing
+    $env:DSH_MODE = "full"
+    powershell -NoProfile -ExecutionPolicy Bypass -File $f -Profile desktop
+- Linux/macOS：
+    curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.1/get.sh | bash -s -- --full
 
-判定：输出里必须同时出现「bundles 已包含两个插件」和「两个 entry 已生效」。
-只要缺一个，就停下并贴出最后 20 行；不要重试、不要改宿主文件。
+（如果这台机器已经装了 purge，把 full/$env:DSH_MODE 换成 exec / --exec-only。）
+
+执行完把完整输出贴给我，不要只总结。判定：
+- 必须出现「dsh-exec 校验通过」与「bundles 已包含两个插件」
+- 必须出现「两个 entry 已生效」
+缺任意一条就停下，贴出最后 20 行，不要重试、不要改 ~/.dsh 下的配置文件。
 执行前先确认 node -v ≥ 18 且 dsh 在 PATH；不具备就告诉我，别自己装 node。
+最后报告：装了哪两个版本、bundles 内容、有没有 ERROR 行。
 ```
 
-已有 purge、只想加执行层的，把命令换成：
-
-```text
-curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.sh | bash -s -- --exec-only
-判定：输出里必须出现「dsh-exec 已安装」，且随后的 ready 行含 "[dsh-exec]"。
-```
-
-> 想要**逐步闸门、每步都停下来核对**的版本，用下面那段完整提示词。
+> 想要**逐步闸门**（每步都停下来核对）的版本，用下面那段完整提示词。
 
 ---
-
 ## 提示词（复制以下整段）
 
 ```text

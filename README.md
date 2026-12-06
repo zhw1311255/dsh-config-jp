@@ -34,67 +34,49 @@
 
 ## 一行安装（可直接分享）
 
-把仓库地址或下面这条命令给任何人，他就能装（**不需要 git、不需要先 clone**）：
+把仓库地址或下面这段给人，他就能装。**钉在 tag 上**（内容不可变，不会因 CDN 缓存拿到旧代码）。
+
+### Linux / macOS
 
 ```bash
-# Linux / macOS
-curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.sh | bash
-
-# 只装执行层（对方已经装了 purge）
-curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.sh | bash -s -- --exec-only
+curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.1/get.sh | bash -s -- --full
+# 已有 purge、只加执行层： curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.1/get.sh | bash -s -- --exec-only
 ```
+
+### Windows（PowerShell）
 
 ```powershell
-# Windows（PowerShell）
-irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.ps1 | iex
-# 只装执行层
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.ps1))) -ExecOnly
+$f = Join-Path $env:TEMP 'dsh-get.ps1'
+irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.1/get.ps1 -OutFile $f -UseBasicParsing
+$env:DSH_MODE = "full"          # full=两个包都装；exec=只装执行层
+powershell -NoProfile -ExecutionPolicy Bypass -File $f -Profile desktop
 ```
 
-引导脚本做四件事：下载仓库快照 → **从 install.sh 读出当前发布版本与 SHA-256**（单一事实源，
-不会和文档漂移）→ 装包（执行层模式会先校验 SHA-256）→ 打印下一步。它**不写密钥、不改宿主源码、不重启**。
+> 为什么 Windows 要分两行：`irm | iex` 在部分 PowerShell 版本上会把响应对象而不是脚本正文交给
+> `iex`，报 `The assignment expression is not valid`。下载到临时文件再 `-ExecutionPolicy Bypass -File`
+> 执行，在 Restricted 执行策略的机器上也稳定。
 
-### Windows 上怎么选模式（iex 不能传参）
+### 模式：full / exec / auto
 
-PowerShell 的 `irm | iex` 不接受参数，所以用环境变量：
-
-```powershell
-# 全量：purge + dsh-exec 两个包都装
-$env:DSH_MODE="full"; irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.ps1 | iex
-
-# 只装执行层（机器上已有 purge）
-$env:DSH_MODE="exec"; irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.ps1 | iex
-```
-
-不设环境变量时**自动判断**：目标 profile 里已有 `dsh-purge-community` 就只加执行层，否则全量。
-
-其它可用变量：`$env:DSH_HOME`（DSH 数据目录）、`$env:DSH_PROFILE`（默认 desktop）。
-
-### 参数
-
-| 参数 | 作用 |
+| 值 | 装什么 |
 |---|---|
-| `--exec-only` / `-ExecOnly` | 只装 `dsh-exec`（适合已有 purge 的机器） |
-| `--profile web\|desktop` | 目标 profile（Linux 默认 `web`，Windows 默认 `desktop`） |
-| `--ref <tag>` | 固定仓库版本（如 `v1.7.0`），默认跟随 `main` |
-| `--dry-run` / `-DryRun` | 只打印将要做什么 |
+| `full` | 官方 `dsh-purge-community` + `dsh-exec`（两个包，推荐） |
+| `exec` | 只装 `dsh-exec`（机器上已有 purge 时用） |
+| 不设 | 自动判断：目标 profile 已有 purge → exec，否则 full |
 
-环境变量透传：`DSH_HOME`、`SKIP_PWSH=1`、`WITH_OPENCV=1`、`WITH_EXAMPLE_PROVIDER=1`。
+Linux 用 `--full` / `--exec-only`；Windows 用 `$env:DSH_MODE`。
+其它变量：`DSH_HOME`（数据目录）、`DSH_PROFILE`（默认 desktop，CLI/Web 设 web）。
 
-### 关于"curl | bash"
+### 脚本做的事
 
-管道执行等于信任远端脚本。想稳妥就分两步：
+1. 解析 tag 对应的 commit，按 **不可变快照**下载仓库（避免 CDN 缓存拿到旧代码）
+2. 从 `install.sh` 读取当前发布的插件版本与 SHA-256（单一事实源）
+3. 装包：exec 模式显式校验 SHA-256；full 模式走 `install.sh`（它本身也校验）
+4. 合并配置（保留已有 provider）、校验 `bundles`、退役 purge 的注入文件
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.sh -o get.sh
-less get.sh          # 先看一遍
-bash get.sh
-```
-
-无论哪种方式，**插件包本身都会做 SHA-256 校验**（执行层模式显式比对，完整模式由 install.sh 比对）。
+**不做**：不写密钥、不改宿主源码、不重启 DSH。
 
 ---
-
 ## 文档导航
 
 | 想解决什么 | 看哪篇 |
