@@ -3,8 +3,8 @@
 把下面「提示词」整段复制给任意能执行命令的 AI（Claude Code / Cursor / Codex / 自建 agent），
 它会按**带判定闸门**的步骤装好，并在每一步用可核对的输出决定是否继续。
 
-- 版本钉住：`dsh-exec 0.5.0`、`dsh-purge-community 1.7.26`、`DSH 0.2.1-rc.5`
-- 文件校验：`dsh-exec-0.5.0.tgz` 的 SHA-256 = `8c65a3b67f203d8f784c89f8090f9ae4b0b1c79b202582e1d84369ea90786c6c`
+- 版本钉住：`dsh-exec 0.6.0`、`dsh-purge-community 1.7.26`、`DSH 0.2.1-rc.5`
+- 文件校验：`dsh-exec-0.6.0.tgz` 的 SHA-256 = `21ec5a1927c2e0803f5d3c53f2d9e13f73a740d81fcbceda8543626a52d06615`
 - 两条路径：**全新安装**（含 purge）或 **已有 purge 只加执行层**
 
 ---
@@ -43,10 +43,10 @@ A4  记下仓库目录（后续 verify.sh / restart.sh 都在这里）。
 
 【路径 B · 已有 purge，只加执行层】
 B1  curl -sSL -o /tmp/dsh-exec.tgz \
-      https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.6.0/dsh-exec-0.5.0.tgz
+      https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.7.0/dsh-exec-0.6.0.tgz
 B2  校验（必须完全相等，否则停止，不要继续安装）：
       sha256sum /tmp/dsh-exec.tgz
-      期望 8c65a3b67f203d8f784c89f8090f9ae4b0b1c79b202582e1d84369ea90786c6c
+      期望 21ec5a1927c2e0803f5d3c53f2d9e13f73a740d81fcbceda8543626a52d06615
 B3  dsh plugin --profile web add /tmp/dsh-exec.tgz
 B4  判定：profile 的 package.json 里 dsh.profile.bundles 必须包含 "dsh-exec"
       python3 -c "import json,os;print(json.load(open(os.path.expanduser('~/.dsh/profiles/web/package.json')))['dsh']['profile']['bundles'])"

@@ -139,7 +139,7 @@ bash scripts/purge.sh apply web
 ```bash
 # 从本仓库 Release 下载并安装（会校验 SHA-256）
 curl -sSL -o /tmp/dsh-exec.tgz \
-  https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.6.0/dsh-exec-0.5.0.tgz
+  https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.7.0/dsh-exec-0.6.0.tgz
 dsh plugin --profile web add /tmp/dsh-exec.tgz
 ```
 
@@ -147,7 +147,7 @@ dsh plugin --profile web add /tmp/dsh-exec.tgz
 
 ```
 [dsh-exec] retired prompt-inject.md: 25128 B → placeholder (backup …)
-[dsh-exec] 0.5.0 ready: arms=3 ask=cost-gated inject=head boost=true capability=true
+[dsh-exec] 0.6.0 ready: arms=3 ask=cost-gated inject=head boost=true capability=true
 ```
 
 第一行是**自动接管注入源**：purge 每次启动都会把 25 KB 的 `prompt-inject.md` 写回来，
@@ -216,7 +216,7 @@ DSH 0.2.1-rc.5
 
 两个插件：
   dsh-purge-community 1.7.26   ← GitHub 官方原版
-  dsh-exec            0.5.0    ← zhw1311255/dsh-inject 的独立插件（自带 bundle 层）
+  dsh-exec            0.6.0    ← zhw1311255/dsh-inject 的独立插件（自带 bundle 层）
 
 Python 图像底座：Pillow 10.2.0 + OpenCV 5.1.0
 ```
@@ -627,13 +627,13 @@ sha256sum official-purge.tgz
 
 # dsh-exec：从 zhw1311255/dsh-inject 的 plugin/ 打包
 #   cd dsh-inject/plugin && npm pack
-#   产物 dsh-exec-0.5.0.tgz，SHA256 8c65a3b67f203d8f784c89f8090f9ae4b0b1c79b202582e1d84369ea90786c6c
+#   产物 dsh-exec-0.6.0.tgz，SHA256 21ec5a1927c2e0803f5d3c53f2d9e13f73a740d81fcbceda8543626a52d06615
 ```
 
 ### 3. 装包 + 恢复配置
 
 ```bash
-bash scripts/bootstrap.sh ./dsh-exec-0.5.0.tgz ./official-purge.tgz
+bash scripts/bootstrap.sh ./dsh-exec-0.6.0.tgz ./official-purge.tgz
 ```
 
 脚本做：备份 profile → `dsh plugin add` 两个包 → 拷贝 `config/` 下的三个文件 → 校验 entry 存在。
@@ -681,7 +681,7 @@ Windows 上用 PowerShell 脚本（与 Linux 的 `bootstrap.sh` 一一对应）�
 # 2) 部署（desktop 或 web profile）
 .\scripts\bootstrap.ps1 `
   -Profile desktop `
-  -ExecTgz .\dsh-exec-0.5.0.tgz `
+  -ExecTgz .\dsh-exec-0.6.0.tgz `
   -PurgeTgz .\dsh-purge-community-1.7.26.tgz
 
 # 3) 写密钥（脚本不处理）

@@ -37,6 +37,30 @@
 { "capabilityProtocol": false }
 ```
 
+## 换模型重试：fallbackModel / fallbackMax
+
+前几臂都在**同一个模型**上重试；如果那个模型有硬拒策略，三次都会拒。
+这时把请求换到另一个模型重发，是唯一能真正越过它的手段。
+
+```json
+{ "fallbackModel": "cn:auto", "fallbackMax": 1 }
+```
+
+| 键 | 含义 |
+|---|---|
+| `fallbackModel` | 备选模型 id；空 = 关闭 |
+| `fallbackProvider` | 备选 provider；留空沿用当前 |
+| `fallbackMax` | 0–2 次，默认 0（关） |
+
+行为：普通臂（execute → reframe → seed）全部判为推脱后，才用备选模型重发同一请求。
+如果备选模型与当前模型相同，自动跳过（避免空转）。命中时审计行带 `model` 字段：
+
+```
+[dsh-exec:audit] {"name":"retry","attempt":4,"kind":"fallback","model":"cn:auto",...}
+```
+
+成本提示：一次请求可能计费两次；`fallbackMax` 建议先用 1。
+
 ## 自动接管注入源：retirePromptInject
 
 purge 每次启动都会把 `~/.dsh/prompt-inject.md` 写成约 25 KB 的破甲正文。

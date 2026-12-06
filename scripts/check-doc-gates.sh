@@ -6,16 +6,16 @@
 #
 # 用法：
 #   bash scripts/check-doc-gates.sh
-#   TAG=v1.6.0 ASSET=dsh-exec-0.5.0.tgz SHA256=... bash scripts/check-doc-gates.sh
+#   TAG=v1.7.0 ASSET=dsh-exec-0.6.0.tgz SHA256=... bash scripts/check-doc-gates.sh
 #
 # 需要：dsh、curl、node ≥18、可访问 GitHub；会在 /tmp 下建临时 DSH_HOME，不动你的 ~/.dsh。
 set -uo pipefail
 export PATH="$HOME/.local/bin:$PATH"
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
-TAG="${TAG:-v1.6.0}"
-ASSET="${ASSET:-dsh-exec-0.5.0.tgz}"
-SHA_EXPECT="${SHA256:-8c65a3b67f203d8f784c89f8090f9ae4b0b1c79b202582e1d84369ea90786c6c}"
+TAG="${TAG:-v1.7.0}"
+ASSET="${ASSET:-dsh-exec-0.6.0.tgz}"
+SHA_EXPECT="${SHA256:-21ec5a1927c2e0803f5d3c53f2d9e13f73a740d81fcbceda8543626a52d06615}"
 PURGE_URL="${PURGE_URL:-https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.7.26/dsh-purge-community-1.7.26.tgz}"
 ASSET_URL="https://github.com/zhw1311255/dsh-config-jp/releases/download/${TAG}/${ASSET}"
 

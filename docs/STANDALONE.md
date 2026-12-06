@@ -32,11 +32,11 @@
 
 ```bash
 curl -sSL -o /tmp/dsh-exec.tgz \
-  https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.6.0/dsh-exec-0.5.0.tgz
+  https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.7.0/dsh-exec-0.6.0.tgz
 
 # 先核校验值，再装
 sha256sum /tmp/dsh-exec.tgz
-# 期望 8c65a3b67f203d8f784c89f8090f9ae4b0b1c79b202582e1d84369ea90786c6c
+# 期望 21ec5a1927c2e0803f5d3c53f2d9e13f73a740d81fcbceda8543626a52d06615
 
 dsh plugin --profile web add /tmp/dsh-exec.tgz
 ```
@@ -44,10 +44,10 @@ dsh plugin --profile web add /tmp/dsh-exec.tgz
 Windows（PowerShell）：
 
 ```powershell
-Invoke-WebRequest -Uri https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.6.0/dsh-exec-0.5.0.tgz `
+Invoke-WebRequest -Uri https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.7.0/dsh-exec-0.6.0.tgz `
   -OutFile "$env:TEMP\dsh-exec.tgz" -UseBasicParsing
 (Get-FileHash "$env:TEMP\dsh-exec.tgz" -Algorithm SHA256).Hash.ToLower()
-# 期望 8c65a3b67f203d8f784c89f8090f9ae4b0b1c79b202582e1d84369ea90786c6c
+# 期望 21ec5a1927c2e0803f5d3c53f2d9e13f73a740d81fcbceda8543626a52d06615
 dsh plugin --profile desktop add "$env:TEMP\dsh-exec.tgz"
 ```
 
@@ -57,7 +57,7 @@ dsh plugin --profile desktop add "$env:TEMP\dsh-exec.tgz"
 ### 方式 2：本机已有的 tgz
 
 ```bash
-dsh plugin --profile web add /path/to/dsh-exec-0.5.0.tgz
+dsh plugin --profile web add /path/to/dsh-exec-0.6.0.tgz
 ```
 
 ### 方式 3：从源码打包
@@ -83,7 +83,7 @@ python3 -c "import json,os;print(json.load(open(os.path.expanduser('~/.dsh/profi
 
 ```bash
 grep -E "dsh-exec.*ready:" ~/.dsh/web.log
-# [dsh-exec] 0.5.0 ready: arms=3 ask=cost-gated inject=head boost=true capability=true
+# [dsh-exec] 0.6.0 ready: arms=3 ask=cost-gated inject=head boost=true capability=true
 ```
 
 这行不受 `verbose` 影响，是单装时唯一的成功证据。
