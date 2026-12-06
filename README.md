@@ -40,13 +40,16 @@
 
 ## 一行安装（可直接分享）
 
-把仓库地址或下面这段给人，他就能装。**钉在 tag 上**（内容不可变，不会因 CDN 缓存拿到旧代码）。
+把仓库地址或下面这段给人，他就能装。
+
+**用 `main`**：脚本自己解析当前发布版本与 SHA256（单一事实源 `install.sh`），
+并自动判断平台 / 有无 `dsh` / 是否已装 purge。想固定版本再改成 `--ref <tag>`。
 
 ### Linux / macOS
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.9/get.sh | bash -s -- --full
-# 已有 purge、只加执行层： curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.9/get.sh | bash -s -- --exec-only
+curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.sh | bash -s -- --full
+# 已有 purge、只加执行层： curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.sh | bash -s -- --exec-only
 ```
 
 > **macOS 说明**
@@ -61,7 +64,7 @@ curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.9/get
 
 ```powershell
 $f = Join-Path $env:TEMP 'dsh-get.ps1'
-irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.9/get.ps1 -OutFile $f -UseBasicParsing
+irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.ps1 -OutFile $f -UseBasicParsing
 $env:DSH_MODE = "full"          # full=两个包都装；exec=只装执行层
 powershell -NoProfile -ExecutionPolicy Bypass -File $f -Profile desktop
 ```

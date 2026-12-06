@@ -2,6 +2,9 @@
 
 三条命令，按平台选一条。**只需要 Node ≥ 18**，其余（pnpm / DSH / PowerShell 7）脚本会补齐。
 
+> 用 `main`：脚本会自己从仓库的 `install.sh` 读当前版本与 SHA256，
+> 并自动判断平台、有无 `dsh` 命令、是否已装 purge。**不需要你改版本号。**
+
 ## 桌面客户端（只有界面、没有 dsh 命令）
 
 设置 → 插件 → 添加插件，填：
@@ -15,13 +18,13 @@ https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.7.8/dsh-exec-0.
 ## Windows（PowerShell）
 
 ```powershell
-$f="$env:TEMP\g.ps1"; irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.9/get.ps1 -OutFile $f -UseBasicParsing; $env:DSH_MODE="full"; powershell -NoProfile -ExecutionPolicy Bypass -File $f
+$f="$env:TEMP\g.ps1"; irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.ps1 -OutFile $f -UseBasicParsing; $env:DSH_MODE="full"; powershell -NoProfile -ExecutionPolicy Bypass -File $f
 ```
 
 ## macOS / Linux
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.9/get.sh | bash -s -- --full
+curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.sh | bash -s -- --full
 ```
 
 ## 已有 purge，只加执行层
