@@ -98,12 +98,10 @@ Ok '解包完成'
 Say 3 '复制进 profile'
 $targetMods = Join-Path $profileDir 'node_modules'
 New-Item -ItemType Directory -Force -Path $targetMods | Out-Null
-foreach ($pair in @(@('dsh-exec', $execSrc))) {
-  $dst = Join-Path $targetMods $pair[0]
-  if (Test-Path $dst) { Remove-Item $dst -Recurse -Force }
-  Copy-Item $pair[1] $dst -Recurse -Force
-  Ok ("复制 " + $pair[0])
-}
+$dst = Join-Path $targetMods 'dsh-exec'
+if (Test-Path $dst) { Remove-Item $dst -Recurse -Force }
+Copy-Item $execSrc $dst -Recurse -Force
+Ok '复制 dsh-exec'
 if ($wantPurge) {
   $dst = Join-Path $targetMods 'dsh-purge-community'
   if (Test-Path $dst) { Remove-Item $dst -Recurse -Force }
