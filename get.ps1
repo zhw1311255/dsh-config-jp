@@ -43,6 +43,7 @@ elseif ($env:DSH_MODE -eq 'exec') { $mode = 'exec' }
 elseif ($env:DSH_MODE -eq 'full') { $mode = 'full' }
 elseif ($hasPurge) { $mode = 'exec' }
 if ($env:DSH_PROFILE) { $Profile = $env:DSH_PROFILE }
+$ScriptRev = 'rev-2026-12-07a'
 $RepoOwner = 'zhw1311255'
 $RepoName  = 'dsh-config-jp'
 
@@ -51,7 +52,7 @@ function Ok($m) { Write-Host "      OK  $m" -ForegroundColor Green }
 function Warn($m) { Write-Host "      WARN  $m" -ForegroundColor Yellow }
 function Die($m) { Write-Host "`nERROR  $m" -ForegroundColor Red; exit 1 }
 
-Write-Host "DSH 插件安装引导  repo=$RepoOwner/$RepoName  ref=$Ref  mode=$mode  profile=$Profile（已装 purge=$hasPurge）" -ForegroundColor Cyan
+Write-Host "DSH 插件安装引导  $ScriptRev  repo=$RepoOwner/$RepoName  ref=$Ref  mode=$mode  profile=$Profile（已装 purge=$hasPurge）" -ForegroundColor Cyan
 
 if (-not (Get-Command dsh -ErrorAction SilentlyContinue)) {
   if ($mode -eq 'exec') {

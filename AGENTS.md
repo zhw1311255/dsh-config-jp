@@ -7,7 +7,10 @@
 Windows（PowerShell）：
 
 ```powershell
-$f="$env:TEMP\g.ps1"; irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.ps1 -OutFile $f -UseBasicParsing; $env:DSH_MODE="full"; powershell -NoProfile -ExecutionPolicy Bypass -File $f
+$f="$env:TEMP\g.ps1"; Remove-Item $f -Force -ErrorAction SilentlyContinue;
+irm "https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.8.1/get.ps1?r=$(Get-Random)" -OutFile $f -UseBasicParsing;
+if (-not (Select-String $f -Pattern "install-client" -Quiet)) { Write-Host "拿到的 get.ps1 是旧缓存，请稍后重试或改用 tarball 直链" -ForegroundColor Red; exit 1 };
+$env:DSH_MODE="full"; powershell -NoProfile -ExecutionPolicy Bypass -File $f
 ```
 
 macOS / Linux：
