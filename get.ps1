@@ -33,7 +33,9 @@ if (-not (Get-Command dsh -ErrorAction SilentlyContinue)) {
 }
 
 Say 0 '下载仓库快照'
-$tmp = Join-Path $env:TEMP ("dsh-config-jp-" + [guid]::NewGuid().ToString('N'))
+# 临时目录：Windows 用 %TEMP%，其它平台退到 .NET 的 GetTempPath（$env:TEMP 可能为 null）
+$tmpBase = if ($env:TEMP) { $env:TEMP } elseif ($env:TMPDIR) { $env:TMPDIR } else { [System.IO.Path]::GetTempPath() }
+$tmp = Join-Path $tmpBase ("dsh-config-jp-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 $seg = if ($Ref -eq 'main') { 'heads' } else { 'tags' }
 $url = "https://codeload.github.com/$RepoOwner/$RepoName/zip/refs/$seg/$Ref"

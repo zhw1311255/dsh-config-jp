@@ -54,18 +54,34 @@ if (!Array.isArray(pkg.dsh.profile.bundles)) {
 }
 
 const before = [...pkg.dsh.profile.bundles];
+const profileDir = path.dirname(target);
 const addedBundles = [];
+const skippedMissing = [];
 for (const name of REQUIRED_BUNDLES) {
-  if (!pkg.dsh.profile.bundles.includes(name)) {
-    pkg.dsh.profile.bundles.push(name);
-    addedBundles.push(name);
+  if (pkg.dsh.profile.bundles.includes(name)) continue;
+  // 关键：只登记确实装在本 profile 里的包。
+  // 否则「只装 dsh-exec」的场景会把 dsh-purge-community 也写进 bundles，
+  // 宿主启动时解析不到该 bundle 就会报警并跳过（--exec-only 实测踩到）。
+  const installed = fs.existsSync(path.join(profileDir, "node_modules", name, "package.json"));
+  if (!installed) {
+    skippedMissing.push(name);
+    continue;
   }
+  pkg.dsh.profile.bundles.push(name);
+  addedBundles.push(name);
 }
 
 // dependencies 只补缺失的键，绝不删除已有项
 pkg.dependencies ??= {};
 const depKeys = Object.keys(pkg.dependencies);
-const missingDeps = PLUGIN_DEPS.filter((d) => !depKeys.includes(d));
+// 只对「确实装在本 profile 里」的包检查依赖键；
+// 否则 --exec-only（没装 purge）会误报「缺少依赖键 dsh-purge-community」。
+const profileDirForDeps = path.dirname(target);
+const missingDeps = PLUGIN_DEPS.filter(
+  (d) =>
+    !depKeys.includes(d) &&
+    fs.existsSync(path.join(profileDirForDeps, "node_modules", d, "package.json")),
+);
 
 if (has("dry-run")) {
   console.log(JSON.stringify(pkg, null, 2));
@@ -80,6 +96,9 @@ fs.writeFileSync(target, JSON.stringify(pkg, null, 2) + "\n", "utf8");
 console.log(`已合并 -> ${target}`);
 console.log(`  bundles: ${before.length} → ${pkg.dsh.profile.bundles.length}${addedBundles.length ? "（新增 " + addedBundles.join(", ") + "）" : "（已齐）"}`);
 console.log(`  dependencies 保留 ${depKeys.length} 项`);
+if (skippedMissing.length) {
+  console.log(`  未安装、故未登记: ${skippedMissing.join(", ")}`);
+}
 if (missingDeps.length) {
   console.log(`  WARN 缺少依赖键: ${missingDeps.join(", ")}（通常由 dsh plugin add 写入；若缺失请重跑安装）`);
 }
