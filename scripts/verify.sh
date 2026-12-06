@@ -3,6 +3,16 @@
 # 用法: bash scripts/verify.sh [profile]
 set -uo pipefail
 
+# ---- 跨平台端口查询：Linux 用 ss，macOS 用 lsof ----
+pid_on_port() {
+  if command -v ss >/dev/null 2>&1; then
+    ss -tlnp 2>/dev/null | grep ":$1" | grep -oE 'pid=[0-9]+' | cut -d= -f2 | head -1
+  elif command -v lsof >/dev/null 2>&1; then
+    lsof -nP -iTCP:"$1" -sTCP:LISTEN 2>/dev/null | awk 'NR>1 {print $2; exit}'
+  fi
+}
+port_busy() { [ -n "$(pid_on_port "$1")" ]; }
+
 # 用户目录安装的 node/dsh/pnpm 不在非登录 SSH 的默认 PATH 里，必须显式加
 export PATH="$HOME/.local/bin:$PATH"
 
@@ -146,7 +156,7 @@ else
 fi
 fi
 fi
-if ss -tln 2>/dev/null | grep -q ':3080'; then
+if port_busy 3080; then
   ok "3080 正在监听"
   TOK=$(grep -oE 'token=[A-Za-z0-9_-]+' "$DSH_HOME/web.log" 2>/dev/null | tail -1 | cut -d= -f2)
   [ -n "$TOK" ] && ok "当前 token: ${TOK:0:12}…" || wr "web.log 里没找到 token"

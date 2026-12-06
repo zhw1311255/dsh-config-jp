@@ -3,6 +3,16 @@
 # 用法: bash scripts/start-web.sh [cloudflared 路径]
 set -euo pipefail
 
+# ---- 跨平台端口查询：Linux 用 ss，macOS 用 lsof ----
+pid_on_port() {
+  if command -v ss >/dev/null 2>&1; then
+    ss -tlnp 2>/dev/null | grep ":$1" | grep -oE 'pid=[0-9]+' | cut -d= -f2 | head -1
+  elif command -v lsof >/dev/null 2>&1; then
+    lsof -nP -iTCP:"$1" -sTCP:LISTEN 2>/dev/null | awk 'NR>1 {print $2; exit}'
+  fi
+}
+port_busy() { [ -n "$(pid_on_port "$1")" ]; }
+
 HOME_DIR="${DSH_HOME:-$HOME/.dsh}"
 CF="${1:-$HOME/.local/bin/cloudflared}"
 PROFILE="${PROFILE:-web}"
@@ -17,7 +27,7 @@ set -a
 source <(tr -d '\r' < "$HOME_DIR/.env")
 set +a
 
-PID=$(ss -tlnp 2>/dev/null | grep ':3080' | grep -oE 'pid=[0-9]+' | cut -d= -f2 | head -1 || true)
+PID=$(pid_on_port 3080 || true)
 [ -n "$PID" ] && kill -9 "$PID"
 
 nohup dsh web --no-open > "$LOG_DIR/web.log" 2>&1 &

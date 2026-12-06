@@ -2,7 +2,7 @@
 
 **DSH（DeepSeek Harness）插件部署工程：官方 `dsh-purge-community` + 轻量执行层 `dsh-exec`。**
 
-一条命令完成安装与配置合并；Linux 与 Windows 双平台；自带验收脚本、只读状态面板与卸载工具。
+一条命令完成安装与配置合并；Linux / macOS / Windows 三平台；自带验收脚本、只读状态面板与卸载工具。
 把"装了插件却不生效""改了配置没反应""重启后隧道失联"这些反复出现的问题收敛成可检索的文档。
 
 `MIT` 许可（见 [LICENSE](LICENSE)）。
@@ -20,11 +20,17 @@
 
 ## 兼容性
 
+| 平台 | 说明 |
+|---|---|
+| Linux（x86_64 / arm64） | 全功能；`install.sh` 自动装 pnpm / DSH / PowerShell 7 / Pillow |
+| macOS（Intel / Apple Silicon） | 全功能；`pwsh` 与 OpenCV 不自动装，其余一致 |
+| Windows 10/11 | 用 `get.ps1` + `install.ps1`；`pwsh` 与 OpenCV 需自行安装 |
+
 | 组件 | 版本 | 来源 |
 |---|---|---|
 | DSH | `0.2.1-rc.5`（声明 `>=0.2.1-rc.1 <0.3.0`） | npm |
 | dsh-purge-community | `1.7.26`（上游最新） | 上游 Release，SHA-256 与上游 `SHA256SUMS.txt` 一致 |
-| dsh-exec | `0.4.1` | 本仓库 Release |
+| dsh-exec | `0.6.0` | 本仓库 Release（`SHA256SUMS.txt` 有校验值） |
 
 上游发布新版本后，用 `bash scripts/purge.sh install` 重新装一遍即可（脚本会校验 SHA-256）。
 升级后**务必**确认 `dsh-purge-community` 仍在 profile 的 `bundles` 里——
@@ -39,15 +45,23 @@
 ### Linux / macOS
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.2/get.sh | bash -s -- --full
-# 已有 purge、只加执行层： curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.2/get.sh | bash -s -- --exec-only
+curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.3/get.sh | bash -s -- --full
+# 已有 purge、只加执行层： curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.3/get.sh | bash -s -- --exec-only
 ```
+
+> **macOS 说明**
+>
+> - 只依赖 curl / tar / shasum（系统自带），不需要 Homebrew。
+> - `pwsh`（PowerShell 7）**不自动安装**：需要 `tool-pwsh` 时执行 `brew install --cask powershell`。
+> - OpenCV 同样不自动装：`brew install opencv` 或 `pip3 install opencv-python`（可选）。
+> - 端口检测用 `lsof`（系统自带），不依赖 Linux 的 `ss`。
+> - SHA-256 在 `sha256sum` / `shasum -a 256` / `openssl dgst` 之间自动回退。
 
 ### Windows（PowerShell）
 
 ```powershell
 $f = Join-Path $env:TEMP 'dsh-get.ps1'
-irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.2/get.ps1 -OutFile $f -UseBasicParsing
+irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.3/get.ps1 -OutFile $f -UseBasicParsing
 $env:DSH_MODE = "full"          # full=两个包都装；exec=只装执行层
 powershell -NoProfile -ExecutionPolicy Bypass -File $f -Profile desktop
 ```

@@ -10,6 +10,18 @@
 # 不做：不写密钥、不自动 apply 宿主补丁、不启动服务、不重启。
 set -euo pipefail
 
+# ---- 平台判定（Linux / macOS）----
+OS_KIND=$(uname -s 2>/dev/null | tr '[:upper:]' '[:lower:]')
+
+# ---- 跨平台：sha256（macOS 没有 sha256sum，用 shasum 兜底）----
+sha256_of() {
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1
+  elif command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1" | cut -d' ' -f1
+  elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 "$1" | sed 's/.*= *//'
+  else echo ""
+  fi
+}
+
 export PATH="$HOME/.local/bin:$PATH"
 
 PROFILE="${PROFILE:-web}"
@@ -88,7 +100,7 @@ if command -v pwsh >/dev/null 2>&1; then
   ok "pwsh 已存在 ($(pwsh -NoProfile -Command '$PSVersionTable.PSVersion.ToString()' 2>/dev/null))"
 elif [ "${SKIP_PWSH:-0}" = "1" ]; then
   warn 'SKIP_PWSH=1：跳过 PowerShell 安装（tool-pwsh 将不可用）'
-elif command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+elif [ "$OS_KIND" != "darwin" ] && command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
   echo '  安装 PowerShell 7（约 100 MB，首次较慢）...'
   if curl -sSL --max-time 120 -o "$TMP/ms.deb" \
        https://packages.microsoft.com/config/ubuntu/24.04/packages-microsoft-prod.deb 2>/dev/null \
@@ -100,19 +112,23 @@ elif command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
   else
     warn 'PowerShell 安装失败（非 Ubuntu 24.04 或网络受限）→ tool-pwsh 暂不可用，见 README「工具与 PowerShell」'
   fi
+elif [ "$OS_KIND" = "darwin" ]; then
+  warn 'macOS 不自动装 PowerShell：需要 tool-pwsh 时执行 brew install --cask powershell'
 else
   warn '没有免密 sudo → 跳过 PowerShell 安装（tool-pwsh 暂不可用；手动装见 README）'
 fi
 
 # 图像处理底座（Pillow 基本都有；OpenCV 可选）
 if command -v python3 >/dev/null 2>&1; then
-  python3 -c 'import PIL' 2>/dev/null && ok 'Pillow 可用' || warn 'Pillow 缺失（图像处理需要：sudo apt install python3-pil）'
+  python3 -c 'import PIL' 2>/dev/null && ok 'Pillow 可用' || warn "Pillow 缺失（图像处理需要：$([ "$OS_KIND" = "darwin" ] && echo 'pip3 install pillow' || echo 'sudo apt install python3-pil')）"
   if python3 -c 'import cv2' 2>/dev/null; then
     ok 'OpenCV 可用'
-  elif [ "${WITH_OPENCV:-0}" = "1" ] && command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+  elif [ "$OS_KIND" != "darwin" ] && [ "${WITH_OPENCV:-0}" = "1" ] && command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
     echo '  安装 python3-opencv ...'
     sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3-opencv >/dev/null 2>&1 \
       && ok 'OpenCV 已装' || warn 'OpenCV 安装失败（可选，不影响核心功能）'
+  elif [ "$OS_KIND" = "darwin" ] && [ "${WITH_OPENCV:-0}" = "1" ]; then
+    warn 'macOS 不自动装 OpenCV：需要时执行 brew install opencv（Python 绑定用 pip install opencv-python）'
   else
     echo '      跳过 OpenCV（可选；需要时 WITH_OPENCV=1 重跑）'
   fi
@@ -122,7 +138,7 @@ say 1 '下载两个包'
 
 echo "  purge: 官方 GitHub Release"
 curl -sSL --max-time 300 -o "$TMP/purge.tgz" "$PURGE_URL" || die 'purge 下载失败'
-ACTUAL=$(sha256sum "$TMP/purge.tgz" | cut -d' ' -f1)
+ACTUAL=$(sha256_of "$TMP/purge.tgz")
 [ "$ACTUAL" = "$PURGE_SHA" ] || die "purge SHA256 不匹配: $ACTUAL"
 ok "purge 校验通过"
 
@@ -140,7 +156,7 @@ else
   fi
 fi
 [ -f "$TMP/$EXEC_NAME" ] || die "下载后找不到 $EXEC_NAME"
-ACTUAL=$(sha256sum "$TMP/$EXEC_NAME" | cut -d' ' -f1)
+ACTUAL=$(sha256_of "$TMP/$EXEC_NAME")
 [ "$ACTUAL" = "$EXEC_SHA" ] || die "dsh-exec SHA256 不匹配: $ACTUAL"
 ok "dsh-exec 校验通过"
 

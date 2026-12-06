@@ -9,33 +9,48 @@
 
 ---
 
-## 一行版提示词（最省事，先试这个）
+## 直接发给 AI 的提示词（一键安装，Windows / macOS / Linux 通用）
 
-把下面整段发给能执行命令的 AI：
+把下面整段原样发给能执行命令的 AI：
 
 ```text
-在这台机器上安装 DSH 插件（两个包：官方 dsh-purge-community + 执行层 dsh-exec）。
+任务：在这台机器上安装 DSH 插件，两个包：官方 dsh-purge-community + 执行层 dsh-exec。
 
-先判断系统：
-- Windows：
+第 0 步 先判断环境并回报：
+  Windows：$PSVersionTable.PSVersion、node -v、Get-Command dsh
+  macOS/Linux：uname -s、node -v、command -v dsh
+  node 主版本必须 ≥ 18，且 dsh 必须在 PATH。任一不满足就停下告诉我，不要自己装 node / dsh。
+
+第 1 步 按系统执行对应的一条（不要改动命令里的 URL 和参数）：
+
+  macOS / Linux：
+    curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.3/get.sh | bash -s -- --full
+
+  Windows（PowerShell，共四行）：
     $f = Join-Path $env:TEMP 'dsh-get.ps1'
-    irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.2/get.ps1 -OutFile $f -UseBasicParsing
+    irm https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.3/get.ps1 -OutFile $f -UseBasicParsing
     $env:DSH_MODE = "full"
     powershell -NoProfile -ExecutionPolicy Bypass -File $f -Profile desktop
-- Linux/macOS：
-    curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/v1.7.2/get.sh | bash -s -- --full
 
-（如果这台机器已经装了 purge，把 full/$env:DSH_MODE 换成 exec / --exec-only。）
+第 2 步 判定（三条必须全部满足，缺一条就算失败）：
+  - 输出含「dsh-exec 校验通过」
+  - 输出含「bundles 已包含两个插件」
+  - 输出含「两个 entry 已生效」
 
-执行完把完整输出贴给我，不要只总结。判定：
-- 必须出现「dsh-exec 校验通过」与「bundles 已包含两个插件」
-- 必须出现「两个 entry 已生效」
-缺任意一条就停下，贴出最后 20 行，不要重试、不要改 ~/.dsh 下的配置文件。
-执行前先确认 node -v ≥ 18 且 dsh 在 PATH；不具备就告诉我，别自己装 node。
-最后报告：装了哪两个版本、bundles 内容、有没有 ERROR 行。
+第 3 步 失败处理：立刻停下，把最后 20 行原始输出贴给我。不要重试、不要手改
+  ~/.dsh/profiles 下的 cordis.patch.yml 或 package.json、不要重装系统依赖。
+
+第 4 步 成功后按这个格式回报：
+  1) 系统与架构；node / dsh 版本
+  2) dsh-purge-community 版本、dsh-exec 版本
+  3) bundles 的实际内容
+  4) 是否出现 ERROR 行；有就贴出来
+
+补充：如果这台机器已经装了 dsh-purge-community，只想要执行层，
+  把 --full 换成 --exec-only、把 DSH_MODE 的值改成 exec，其余不变。
 ```
 
-> 想要**逐步闸门**（每步都停下来核对）的版本，用下面那段完整提示词。
+> 需要「每步停下来核对」的更严格版本（含密钥暂停点、验收脚本），见下一节。
 
 ---
 ## 提示词（复制以下整段）

@@ -7,6 +7,15 @@
 #   bash scripts/purge.sh revert  [profile]   # 回滚宿主补丁
 set -euo pipefail
 
+# ---- 跨平台：sha256（macOS 没有 sha256sum，用 shasum 兜底）----
+sha256_of() {
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1
+  elif command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1" | cut -d' ' -f1
+  elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 "$1" | sed 's/.*= *//'
+  else echo ""
+  fi
+}
+
 ACTION="${1:-status}"
 PROFILE="${2:-web}"
 HOME_DIR="${DSH_HOME:-$HOME/.dsh}"
@@ -23,7 +32,7 @@ case "$ACTION" in
     echo "== 下载 purge $VERSION =="
     TMP=$(mktemp -d)
     curl -sSL --max-time 180 -o "$TMP/dsh-purge.tgz" "$URL"
-    ACTUAL=$(sha256sum "$TMP/dsh-purge.tgz" | cut -d' ' -f1)
+    ACTUAL=$(sha256_of "$TMP/dsh-purge.tgz")
     echo "  SHA256: $ACTUAL"
     [ "$ACTUAL" = "$EXPECT" ] || { echo "校验失败"; exit 1; }
     echo "  校验通过"

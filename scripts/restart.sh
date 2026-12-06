@@ -2,6 +2,16 @@
 # DSH 一键重启：正确顺序 + 自动同步 trustedHosts + 打印可用 URL
 # 用法: bash ~/.dsh/restart.sh
 set -uo pipefail
+
+# ---- 跨平台端口查询：Linux 用 ss，macOS 用 lsof ----
+pid_on_port() {
+  if command -v ss >/dev/null 2>&1; then
+    ss -tlnp 2>/dev/null | grep ":$1" | grep -oE 'pid=[0-9]+' | cut -d= -f2 | head -1
+  elif command -v lsof >/dev/null 2>&1; then
+    lsof -nP -iTCP:"$1" -sTCP:LISTEN 2>/dev/null | awk 'NR>1 {print $2; exit}'
+  fi
+}
+port_busy() { [ -n "$(pid_on_port "$1")" ]; }
 export PATH="$HOME/.local/bin:$PATH"
 DSH_HOME="${DSH_HOME:-$HOME/.dsh}"
 PROFILE="${PROFILE:-web}"
@@ -10,11 +20,11 @@ CF="$HOME/.local/bin/cloudflared"
 
 echo "== 1. 停 dsh web（按端口，避免 EADDRINUSE）=="
 for _ in 1 2 3; do
-  PID=$(ss -tlnp 2>/dev/null | grep ':3080' | grep -oE 'pid=[0-9]+' | cut -d= -f2 | head -1)
+  PID=$(pid_on_port 3080)
   [ -z "$PID" ] && break
   kill -9 "$PID" 2>/dev/null; sleep 2
 done
-ss -tlnp 2>/dev/null | grep -q ':3080' && { echo "3080 仍被占用，中止"; exit 1; }
+port_busy 3080 && { echo "3080 仍被占用，中止"; exit 1; }
 echo "  已释放"
 
 echo "== 2. 启动 dsh web =="
@@ -57,7 +67,7 @@ print("  patch 已更新")
 PY
   echo "== 5. 重启 dsh web 加载新白名单 =="
   for _ in 1 2 3; do
-    PID=$(ss -tlnp 2>/dev/null | grep ':3080' | grep -oE 'pid=[0-9]+' | cut -d= -f2 | head -1)
+    PID=$(pid_on_port 3080)
     [ -z "$PID" ] && break
     kill -9 "$PID" 2>/dev/null; sleep 2
   done

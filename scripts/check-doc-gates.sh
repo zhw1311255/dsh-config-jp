@@ -10,6 +10,25 @@
 #
 # 需要：dsh、curl、node ≥18、可访问 GitHub；会在 /tmp 下建临时 DSH_HOME，不动你的 ~/.dsh。
 set -uo pipefail
+
+# ---- 跨平台：sha256（macOS 没有 sha256sum，用 shasum 兜底）----
+sha256_of() {
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1
+  elif command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1" | cut -d' ' -f1
+  elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 "$1" | sed 's/.*= *//'
+  else echo ""
+  fi
+}
+
+# ---- 跨平台端口查询：Linux 用 ss，macOS 用 lsof ----
+pid_on_port() {
+  if command -v ss >/dev/null 2>&1; then
+    ss -tlnp 2>/dev/null | grep ":$1" | grep -oE 'pid=[0-9]+' | cut -d= -f2 | head -1
+  elif command -v lsof >/dev/null 2>&1; then
+    lsof -nP -iTCP:"$1" -sTCP:LISTEN 2>/dev/null | awk 'NR>1 {print $2; exit}'
+  fi
+}
+port_busy() { [ -n "$(pid_on_port "$1")" ]; }
 export PATH="$HOME/.local/bin:$PATH"
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
@@ -39,7 +58,7 @@ echo "=== 1. 仅执行层：装 dsh-exec，不装 purge ==="
 H1="$(mktemp -d)"
 curl -sSL --max-time 180 -o /tmp/.dsh-exec-check.tgz "$ASSET_URL" >/dev/null 2>&1
 [ -s /tmp/.dsh-exec-check.tgz ] && ok "下载成功" || no "下载失败"
-A="$(sha256sum /tmp/.dsh-exec-check.tgz | cut -d' ' -f1)"
+A="$(sha256_of /tmp/.dsh-exec-check.tgz)"
 [ "$A" = "$SHA_EXPECT" ] && ok "SHA-256 与文档一致" || no "SHA 不一致：$A"
 DSH_HOME="$H1" dsh plugin --profile web add /tmp/.dsh-exec-check.tgz >/dev/null 2>&1
 DSH_HOME="$H1" nohup dsh web --no-open --port 13230 > "$H1/web.log" 2>&1 &
@@ -49,7 +68,7 @@ C="$(curl -s -o /dev/null -w '%{http_code}' --max-time 12 http://127.0.0.1:13230
 [ "$C" = "200" ] && ok "面板 200" || no "面板 $C"
 V="$(SKIP_PWSH=1 DSH_HOME="$H1" PROFILE=web bash "$REPO/scripts/verify.sh" web 2>&1 | sed -e 's/\x1b\[[0-9;]*m//g' | tail -1)"
 printf '%s' "$V" | grep -q '0 FAIL' && ok "仅执行层模式 verify 0 FAIL" || no "verify 结果异常：$V"
-kill -9 "$(ss -tlnp 2>/dev/null | grep ':13230' | grep -oE 'pid=[0-9]+' | cut -d= -f2 | head -1)" 2>/dev/null
+kill -9 "$(pid_on_port 13230)" 2>/dev/null
 rm -rf "$H1"
 
 echo
@@ -59,7 +78,7 @@ curl -sSL --max-time 180 -o /tmp/.purge-check.tgz "$PURGE_URL" >/dev/null 2>&1
 DSH_HOME="$H2" dsh plugin --profile web add /tmp/.purge-check.tgz >/dev/null 2>&1
 DSH_HOME="$H2" nohup dsh web --no-open --port 13231 > "$H2/w1.log" 2>&1 &
 sleep 15
-kill -9 "$(ss -tlnp 2>/dev/null | grep ':13231' | grep -oE 'pid=[0-9]+' | cut -d= -f2 | head -1)" 2>/dev/null; sleep 2
+kill -9 "$(pid_on_port 13231)" 2>/dev/null; sleep 2
 DSH_HOME="$H2" dsh plugin --profile web add /tmp/.dsh-exec-check.tgz >/dev/null 2>&1
 B="$(python3 -c "import json;print(json.load(open('$H2/profiles/web/package.json'))['dsh']['profile']['bundles'])" 2>/dev/null)"
 case "$B" in *dsh-exec*) ok "bundles 自动含 dsh-exec" ;; *) no "bundles 缺 dsh-exec：$B" ;; esac
@@ -68,7 +87,7 @@ sleep 16
 grep -qE 'retired prompt-inject' "$H2/w2.log" && ok "自动退役 purge 注入文件" || no "未见自动退役"
 S="$(wc -c < "$H2/prompt-inject.md" 2>/dev/null || echo 0)"
 [ "$S" -le 200 ] && ok "注入文件降为占位（${S} B）" || no "注入文件仍有 ${S} B"
-kill -9 "$(ss -tlnp 2>/dev/null | grep ':13231' | grep -oE 'pid=[0-9]+' | cut -d= -f2 | head -1)" 2>/dev/null
+kill -9 "$(pid_on_port 13231)" 2>/dev/null
 
 echo
 echo "=== 3. 完整安装（install.sh 两条判定 + verify 0 FAIL）==="
