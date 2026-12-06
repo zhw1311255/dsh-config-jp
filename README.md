@@ -55,6 +55,16 @@
 
 3. 点「安装」。完成后到已安装插件列表确认 `dsh-exec` 版本。
 
+**要装分离版的另一个包（官方 purge）**，再加一条索引源，然后在列表里把 `dsh-purge Community` 也装上：
+
+```text
+https://kingcharleslzy-ai.github.io/dsh-purge/index.json
+```
+
+两个都装好后，`bundles` 里应有 `dsh-purge-community` 与 `dsh-exec` 两项。
+
+> 只想装执行层（机器上已有 purge）时，跳过上面这条即可。
+
 **装不上时用直链兜底**：「插件 → 添加插件」里填
 
 ```text
