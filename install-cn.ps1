@@ -51,12 +51,19 @@ function Get-PkgVersion($file) {
 
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
 
-# CDN 优先，失败回落 GitHub
+# CDN 优先，失败回落 GitHub。
+# 仓库若为私有：设置环境变量 GITHUB_TOKEN（classic PAT，repo 读权限）即可匿名访问失效时仍能下载。
 function Get-Url($rel, $out) {
+  $headers = @{}
+  if ($env:GITHUB_TOKEN) { $headers['Authorization'] = 'token ' + $env:GITHUB_TOKEN }
   foreach ($base in @($CDN, $GH)) {
     try {
       if (Test-Path $out) { Remove-Item $out -Force -ErrorAction SilentlyContinue }
-      Invoke-WebRequest -Uri "$base/$rel" -OutFile $out -UseBasicParsing -TimeoutSec 180
+      if ($headers.Count -gt 0) {
+        Invoke-WebRequest -Uri "$base/$rel" -OutFile $out -UseBasicParsing -TimeoutSec 180 -Headers $headers
+      } else {
+        Invoke-WebRequest -Uri "$base/$rel" -OutFile $out -UseBasicParsing -TimeoutSec 180
+      }
       if ((Test-Path $out) -and (Get-Item $out).Length -gt 0) { return $true }
     } catch { }
   }
@@ -91,7 +98,12 @@ Say 1 '下载安装包'
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ("dsh-cn-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 $execTgz = Join-Path $tmp 'dsh-exec.tgz'
-if (-not (Get-Url 'dist/dsh-exec-0.6.1.tgz' $execTgz)) { Die 'dsh-exec 下载失败（CDN 与 GitHub 都不通）' }
+if (-not (Get-Url 'dist/dsh-exec-0.6.1.tgz' $execTgz)) {
+  if (-not $env:GITHUB_TOKEN) {
+    Die '下载失败：仓库可能已设为私有。请先设置 $env:GITHUB_TOKEN（GitHub PAT，含 repo 读权限）再重跑本脚本'
+  }
+  Die 'dsh-exec 下载失败：token 无效或网络不通'
+}
 Ok ("dsh-exec " + [math]::Round((Get-Item $execTgz).Length / 1KB, 1) + " KB")
 $wantPurge = $Mode -eq 'full'
 $purgeTgz = Join-Path $tmp 'purge.tgz'
