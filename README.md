@@ -156,6 +156,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\uninstall.ps1
 | [docs/CAPABILITIES](docs/CAPABILITIES.md) | 四层能力与 tuning 全量键 |
 | [docs/TROUBLESHOOT](docs/TROUBLESHOOT.md) | 装上了不生效、与 purge 冲突 |
 | [docs/ANTI-REFUSAL](docs/ANTI-REFUSAL.md) | 推脱重建的判定规则与实测 |
+| [docs/PARITY](docs/PARITY.md) | 客户端与服务器的一致性核对 |
 | [docs/COMPARISON](docs/COMPARISON.md) | 与合并版、与官方 purge 的关系 |
 | [docs/CHANGELOG](docs/CHANGELOG.md) | 版本变更 |
 

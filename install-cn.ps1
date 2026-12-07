@@ -208,6 +208,34 @@ if (-not (Test-Path $tune)) {
   Ok 'tuning.json 已创建（askPolicy=off / 3 臂 / seed）'
 } else { Ok 'tuning.json 已存在，保持不变' }
 
+Say 6.8 '工具层（决定模型能不能动手）'
+if (Has 'pwsh') {
+  Ok ('pwsh ' + ((& pwsh -NoProfile -Command '$PSVersionTable.PSVersion.ToString()' 2>$null) -join ''))
+} else {
+  Warn '缺少 PowerShell 7 → tool-pwsh 不可用。尝试自动安装（需要 winget 或 choco）'
+  $got = $false
+  if (Has 'winget') {
+    try { winget install --id Microsoft.PowerShell -e --silent --accept-package-agreements --accept-source-agreements 2>&1 | Out-Null } catch { }
+    if (Has 'pwsh') { $got = $true }
+  }
+  if (-not $got -and (Has 'choco')) {
+    try { choco install powershell-core -y --no-progress 2>&1 | Out-Null } catch { }
+    if (Has 'pwsh') { $got = $true }
+  }
+  if (-not $got) {
+    $msi = Join-Path ([IO.Path]::GetTempPath()) 'pwsh.msi'
+    $url = 'https://github.com/PowerShell/PowerShell/releases/download/v7.4.6/PowerShell-7.4.6-win-x64.msi'
+    if (Get-Url $url $msi) { } # CDN 版不适用，仅为保持函数调用形态；失败走下面提示
+    if (Test-Path $msi) {
+      try { Start-Process msiexec.exe -ArgumentList @('/i', $msi, '/quiet', '/norestart', 'ADD_PATH=1') -Wait -NoNewWindow; $got = $true } catch { }
+    }
+  }
+  if ($got) { Ok 'pwsh 已安装（本次）' } else {
+    Warn '未能自动安装 PowerShell 7：模型将无法执行命令。请手动装：winget install --id Microsoft.PowerShell -e'
+  }
+}
+if (Has 'bash') { Ok 'bash 可用（tool-bash 可用）' } else { Warn '未找到 bash（可选；tool-bash 不可用，不影响 tool-pwsh）' }
+
 Say 7 '自检'
 $pass = $true
 foreach ($n in $names) {
@@ -229,6 +257,12 @@ if ($pass) { Ok '自检通过：两个包已就位且在 bundles 里' }
 
 Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
 
-Write-Host "`n下一步：完全退出 DSH（含托盘）后重新打开。" -ForegroundColor Cyan
+Write-Host "`n=== 与香港服务器的一致性清单 ===" -ForegroundColor Cyan
+Write-Host '  [自动完成] 两个包 + bundles + 工具条目 + tuning（askPolicy=off / 3 臂 / seed）'
+Write-Host '  [自动完成] 已移除重复的 dsh-exec insert 段（否则 refusalRetry 会被覆盖成 false）'
+Write-Host '  [需要你点一次] DSH → Purge 面板 → 应用（写宿主补丁，服务器上是 56/74）'
+Write-Host '  [按需] 换模型重试：在 tuning.json 加 "fallbackModel":"<本机存在的模型 id>","fallbackMax":1'
+
+Write-Host "下一步：完全退出 DSH（含托盘）后重新打开，再点一次 Purge 的「应用」。" -ForegroundColor Cyan
 Write-Host '日志出现 [dsh-exec] ... ready: arms=3 ask=off ... 即生效。'
 exit $(if ($pass) { 0 } else { 1 })
