@@ -173,14 +173,28 @@ $patchPath = Join-Path $profileDir 'cordis.patch.yml'
 $needPatch = $true
 if (Test-Path $patchPath) {
   $cur = Get-Content -Raw -LiteralPath $patchPath
+  # 已装过：若仍有重复的 dsh-exec insert 段，单独清掉（不需要重写整个配置）
+  if ($cur -match '# >>> dsh-exec managed block') {
+    Copy-Item $patchPath "$patchPath.bak-cn" -Force
+    $clean = [regex]::Replace($cur, '(?s)# >>> dsh-exec managed block.*?# <<< dsh-exec <<<\s*', '')
+    [IO.File]::WriteAllText($patchPath, $clean, (New-Object System.Text.UTF8Encoding($false)))
+    Ok '已移除配置里重复的 dsh-exec insert 段（此前会让推脱重建失效）'
+    $cur = $clean
+  }
   if ($cur -match 'tool-pwsh') { $needPatch = $false }
 }
 if ($needPatch) {
   $tpl = Join-Path $tmp 'cordis.patch.yml'
   if (Get-Url 'config/cordis.patch.yml' $tpl) {
     if (Test-Path $patchPath) { Copy-Item $patchPath "$patchPath.bak-cn" -Force }
-    Copy-Item $tpl $patchPath -Force
-    Ok 'cordis.patch.yml 已写入（启用 tool-bash/pwsh/jobs、approval、sandbox）'
+    # 关键：模板里的 dsh-exec insert 段必须删掉。
+    # 插件已经通过 bundles 的 bundle 层加载，再留一个 insert 会形成两层：
+    # 那一段写着 refusalRetry=false / askPolicy=cost-gated，会盖掉 tuning 里的执行取向，
+    # 表现就是「同一个任务，服务器不推脱、这台推脱」。
+    $tplTxt = [IO.File]::ReadAllText($tpl)
+    $tplTxt = [regex]::Replace($tplTxt, '(?s)# >>> dsh-exec managed block.*?# <<< dsh-exec <<<\s*', '')
+    [IO.File]::WriteAllText($patchPath, $tplTxt, (New-Object System.Text.UTF8Encoding($false)))
+    Ok 'cordis.patch.yml 已写入（启用 tool-bash/pwsh/jobs、approval、sandbox；已移除重复的 dsh-exec insert）'
   } else { Warn '配置模板取不到，跳过（插件仍会加载，但工具可能仍是禁用状态）' }
 } else { Ok 'cordis.patch.yml 已含工具条目，保持不动' }
 
