@@ -1,24 +1,35 @@
-# 文档导航（INDEX）
+# 文档索引
 
-| 文档 | 什么时候看 |
+面向使用者的主文档在根目录 [README.md](../README.md)（中文）与 [README.en.md](README.en.md)（English）。
+这里是其余文档的分工。
+
+## 安装与上手
+
+| 文档 | 内容 |
 |---|---|
-| [README](../README.md) | 第一次部署、要命令、要验收步骤 |
-| 一行安装（`get.sh` / `get.ps1`） | 分享给别人时只需一条命令，见 README「一行安装」 |
-| [ARCHITECTURE](ARCHITECTURE.md) | 想知道「为什么改了不生效」「段落在哪一层」 |
-| [CAPABILITIES](CAPABILITIES.md) | 模型说「我没有能力」、想在长会话省 token |
-| [ANTI-REFUSAL](ANTI-REFUSAL.md) | 模型推脱、想知道三臂原理与度量方法 |
-| [PAYLOAD](PAYLOAD.md) | 想换 preset、关心 token 成本 |
-| [DEPLOY](DEPLOY.md) | Linux/Windows/隧道/trustedHosts 的完整步骤 |
-| [STANDALONE](STANDALONE.md) | 只装 dsh-exec，或已有 purge 加装执行层 |
-| [AI-INSTALL](AI-INSTALL.md) | 要把部署交给 AI（复制提示词即可） |
-| [TROUBLESHOOT](TROUBLESHOOT.md) | 起不来、401、403、entry 消失、SHA 不匹配 |
-| [COMPARISON](COMPARISON.md) | 纠结用上游原版、分离版还是合并版 |
-| [CHANGELOG](CHANGELOG.md) | 升级前看改了什么 |
+| [AGENTS.md](../AGENTS.md) | Agent 安装约定（最短路径、判定、失败处理） |
+| [INSTALLATION.md](INSTALLATION.md) | 安装前检查、三个地址、三种安装方式、私有仓库 token、升级回滚 |
+| [compatibility.md](compatibility.md) | 平台 / DSH / 插件版本矩阵，profile 对照，与 purge 的组合 |
 
-## 快速定位
+## 行为与能力
 
-- **「装了但没效果」** → [COMPARISON](COMPARISON.md) 的「为什么合并版会像没装插件」＋
-  [TROUBLESHOOT](TROUBLESHOOT.md) 的「bundle 层 / 双插入」
-- **「模型还推脱」** → [ANTI-REFUSAL](ANTI-REFUSAL.md)，先跑 `refusal-report.mjs` 拿数字
-- **「手机打不开 / 403」** → [TROUBLESHOOT](TROUBLESHOOT.md) 的「访问与 token」
-- **「想省 token」** → [CAPABILITIES](CAPABILITIES.md) 的收敛策略 + [PAYLOAD](PAYLOAD.md) 的成本表
+| 文档 | 内容 |
+|---|---|
+| [CAPABILITIES.md](CAPABILITIES.md) | 四层能力、`tuning.json` 全量键、换模型重试 |
+| [ANTI-REFUSAL.md](ANTI-REFUSAL.md) | 推脱判定规则、3 臂重建、实测数据 |
+| [PAYLOAD.md](PAYLOAD.md) | 注入正文的分段与体积 |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | 宿主如何组装 bundle 层、profile 与 bundles 的关系 |
+
+## 运维与排查
+
+| 文档 | 内容 |
+|---|---|
+| [troubleshooting.md](troubleshooting.md) | 结论表 + 五类问题分节（未加载 / 仍推脱 / 与 purge / 工具 / 面板） |
+| [DEPLOY.md](DEPLOY.md) | 部署细节：目录布局、启动方式、隧道与反代 |
+| [PARITY.md](PARITY.md) | 客户端与服务器逐层一致性核对 |
+| [COMPARISON.md](COMPARISON.md) | 与「合并版」、与官方 purge 的关系与取舍 |
+| [CHANGELOG.md](CHANGELOG.md) | 版本变更 |
+
+## 历史归档
+
+早期排查笔记与已被取代的说明在 [archive/](archive/README.md)，保留供追溯，不再更新。

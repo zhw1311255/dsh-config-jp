@@ -82,4 +82,4 @@ node scripts/merge-package.mjs --target ~/.dsh/profiles/web/package.json
 3. 日志里 `[dsh-exec]` 开头的所有行
 4. 面板 `?format=json` 的 `effective` 段
 
-更长的历史记录见 [TROUBLESHOOT.md](TROUBLESHOOT.md)（早期排查笔记，按时间累积）。
+更长的历史记录见 [归档笔记](archive/troubleshoot-notes.md)（早期排查笔记，按时间累积）。
