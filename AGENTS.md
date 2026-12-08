@@ -3,6 +3,16 @@
 给 Agent 的安装说明。**目标：把两个插件装进用户正在用的 DSH。**
 两个都要装：`dsh-purge-community`（官方）+ `dsh-exec`（本仓库）。缺一个算失败。
 
+## 私有仓库
+
+本仓库当前为**私有**，raw 链接匿名访问返回 404。安装前先设 token（classic PAT，勾选 `repo`）：
+
+```
+$env:GITHUB_TOKEN = "ghp_xxx"
+```
+
+安装器会把它带到每一次下载（含 `dist/` 里的 tgz）。详见 [docs/INSTALLATION.md](docs/INSTALLATION.md#私有仓库)。
+
 ## 前置检查
 
 ```powershell
