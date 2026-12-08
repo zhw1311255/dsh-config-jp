@@ -163,6 +163,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\uninstall.ps1
 | [docs/PARITY.md](docs/PARITY.md) | 客户端与服务器的一致性核对 |
 | [docs/ANTI-REFUSAL.md](docs/ANTI-REFUSAL.md) | 推脱重建的判定规则与实测 |
 | [docs/COMPARISON.md](docs/COMPARISON.md) | 与合并版、与官方 purge 的关系 |
+| [docs/compatibility.md](docs/compatibility.md) | 平台与版本兼容矩阵 |
+| [CONTRIBUTORS.md](CONTRIBUTORS.md) | 贡献者与上游署名 |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | 版本变更 |
 | [docs/README.en.md](docs/README.en.md) | English |
 
