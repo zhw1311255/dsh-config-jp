@@ -127,12 +127,12 @@ Panel: `http://127.0.0.1:<port>/dsh-exec` (read-only; `?format=json` for machine
 |---|---|---|
 | No behavior change after install | Is `[dsh-exec] ... ready:` in the log? | Not loaded: ensure `bundles` contains `dsh-exec`, then restart |
 | Ready line present but still hedging | Panel `refusalMax` / `askPolicy` | Edit `tuning.json` (hot-reloaded, no restart) |
-| Server does not hedge, client does | Is `- insert: id: dsh-exec` still in the config? | Remove that block (it overrides `refusalRetry`); see [parity](docs/PARITY.md) |
+| Server does not hedge, client does | Is `- insert: id: dsh-exec` still in the config? | Remove that block (it overrides `refusalRetry`); see [parity](PARITY.md) |
 | Model says it has no ability/tools | Does the host have `tool-pwsh` / `tool-bash`? | Install PowerShell 7; keep `capabilityProtocol` on |
 | Duplicate retries with purge | Panel `retryOwner` | Yields to purge automatically; or disable `refusalRetry` |
 | Works before upgrade, not after | Profile `bundles` | `dsh plugin add` registers only on first install |
 
-Full guide: [docs/troubleshooting.md](docs/troubleshooting.md).
+Full guide: [docs/troubleshooting.md](troubleshooting.md).
 
 ---
 
@@ -170,13 +170,13 @@ The installer forwards `GITHUB_TOKEN` to every download, so the bundled tarballs
 
 | Document | When to read it |
 |---|---|
-| [AGENTS.md](AGENTS.md) | Agent-facing install instructions |
-| [docs/INSTALLATION.md](docs/INSTALLATION.md) | Install details, private-repo token, the three addresses |
-| [docs/CAPABILITIES.md](docs/CAPABILITIES.md) | Four layers and every `tuning.json` key |
-| [docs/troubleshooting.md](docs/troubleshooting.md) | Installed but inert; conflicts with purge |
-| [docs/PARITY.md](docs/PARITY.md) | Client vs server parity checklist |
-| [docs/ANTI-REFUSAL.md](docs/ANTI-REFUSAL.md) | Refusal detection rules and measurements |
-| [docs/COMPARISON.md](docs/COMPARISON.md) | Relationship to the merged build and to official purge |
-| [docs/CHANGELOG.md](docs/CHANGELOG.md) | Version history |
+| [AGENTS.md](../AGENTS.md) | Agent-facing install instructions |
+| [docs/INSTALLATION.md](INSTALLATION.md) | Install details, private-repo token, the three addresses |
+| [docs/CAPABILITIES.md](CAPABILITIES.md) | Four layers and every `tuning.json` key |
+| [docs/troubleshooting.md](troubleshooting.md) | Installed but inert; conflicts with purge |
+| [docs/PARITY.md](PARITY.md) | Client vs server parity checklist |
+| [docs/ANTI-REFUSAL.md](ANTI-REFUSAL.md) | Refusal detection rules and measurements |
+| [docs/COMPARISON.md](COMPARISON.md) | Relationship to the merged build and to official purge |
+| [docs/CHANGELOG.md](CHANGELOG.md) | Version history |
 
-`MIT` licensed (see [LICENSE](LICENSE)). Third-party components in [NOTICE.md](NOTICE.md).
+`MIT` licensed (see [LICENSE](../LICENSE)). Third-party components in [NOTICE.md](../NOTICE.md).
