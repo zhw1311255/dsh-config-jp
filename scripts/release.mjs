@@ -177,15 +177,17 @@ if (DRY) {
 console.log("\n[5/6] 提交并回填 index 的 commit");
 sh("git", ["add", "-A"]);
 sh("git", ["commit", "-m", `release: dsh-exec ${next}（${REL_TAG}）`]);
-let head = sh("git", ["rev-parse", "HEAD"]).trim();
+const head = sh("git", ["rev-parse", "HEAD"]).trim();
+console.log("  发布提交=" + head.slice(0, 7));
+// index 的 commit 必须指向「main 上、且包含新 package.json」的提交。
+// 所以单独提交一次（不要 amend——amend 会改变 SHA，让 index 指向悬空提交）。
 {
   const idx = JSON.parse(read("index.json"));
   idx.plugins[0].versions[0].source.commit = head;
   write("index.json", JSON.stringify(idx, null, 2) + "\n");
   sh("git", ["add", "index.json"]);
-  sh("git", ["commit", "--amend", "--no-edit"]);
-  head = sh("git", ["rev-parse", "HEAD"]).trim();
-  console.log("  commit=" + head.slice(0, 7));
+  sh("git", ["commit", "-m", `chore(index): 回填 source.commit = ${head.slice(0, 7)}`]);
+  console.log("  index 回填提交=" + sh("git", ["rev-parse", "--short", "HEAD"]).trim());
 }
 
 if (PUBLISH) {
