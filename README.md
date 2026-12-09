@@ -36,7 +36,7 @@
 
 **让 AI 安装**，把下面这句话发给能操作本机的 Agent：
 
-> 帮我把 https://github.com/zhw1311255/dsh-config-jp 的最新版装到我正在用的 DSH。先读仓库 AGENTS.md 的安装章节，检查有没有旧版，有就保留设置原地迁移。装好告诉我实际版本和 profile，重启由我自己操作。
+> 帮我把 https://github.com/zhw1311255/dsh-config-jp 装到我正在用的 DSH，**两个包都要**：dsh-purge-community（官方）+ dsh-exec（本仓库），缺一个都算没装好。先读仓库 AGENTS.md 的安装章节，检查有没有旧版，有就保留设置原地迁移。装好告诉我两个版本号和 profile，重启由我自己操作。
 
 
 ### 方式一：DSH 官方界面（首次安装，推荐）

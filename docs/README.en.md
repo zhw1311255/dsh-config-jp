@@ -31,7 +31,7 @@ Used alongside `dsh-purge-community`: purge owns host patches and permissions, t
 
 **Ask an agent to install it** — send this sentence to an agent that can run commands locally:
 
-> Install the latest version of https://github.com/zhw1311255/dsh-config-jp into the DSH I am using. Read the repository's AGENTS.md first, check for an older version, migrate in place if found, and report the actual version and profile when done. I will restart myself.
+> Install https://github.com/zhw1311255/dsh-config-jp into the DSH I am using — **both packages**: `dsh-purge-community` (official) and `dsh-exec` (this repo). Missing either one counts as a failed install. Read the repository's AGENTS.md first, check for an older version, migrate in place if found, and report both versions and the profile. I will restart myself.
 
 
 ### Option 1: DSH UI (first install, recommended)
