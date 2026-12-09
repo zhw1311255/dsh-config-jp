@@ -86,7 +86,7 @@ Ok "profile: $profileDir"
 
 if ($DryRun) {
   Say 'dry-run' '将执行'
-  Write-Host "  下载 dsh-exec-0.7.1.tgz 与 purge 包（CDN：$CDN/dist/）"
+  Write-Host "  下载 dsh-exec-0.7.2.tgz 与 purge 包（CDN：$CDN/dist/）"
   Write-Host "  解包并复制到 $profileDir\node_modules"
   Write-Host '  更新 package.json 的 dependencies 与 bundles'
   Write-Host '  必要时写 cordis.patch.yml（启用工具/审批/沙箱条目）'
@@ -98,7 +98,7 @@ Say 1 '下载安装包'
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ("dsh-cn-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 $execTgz = Join-Path $tmp 'dsh-exec.tgz'
-if (-not (Get-Url 'dist/dsh-exec-0.7.1.tgz' $execTgz)) {
+if (-not (Get-Url 'dist/dsh-exec-0.7.2.tgz' $execTgz)) {
   if (-not $env:GITHUB_TOKEN) {
     Die '下载失败：仓库可能已设为私有。请先设置 $env:GITHUB_TOKEN（GitHub PAT，含 repo 读权限）再重跑本脚本'
   }

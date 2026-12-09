@@ -22,7 +22,7 @@ DSH 的市场读取一个 JSON 索引，按其中的 `source` 拉取插件。字
       "icon": "data:image/png;base64,...",
       "versions": [
         {
-          "version": "0.7.1",
+          "version": "0.7.2",
           "publishTimestamp": 1796656429,
           "source": {
             "type": "git",

@@ -3,15 +3,9 @@
 给 Agent 的安装说明。**目标：把两个插件装进用户正在用的 DSH。**
 两个都要装：`dsh-purge-community`（官方）+ `dsh-exec`（本仓库）。缺一个算失败。
 
-## 私有仓库
+## 仓库是公开的
 
-本仓库当前为**私有**，raw 链接匿名访问返回 404。安装前先设 token（classic PAT，勾选 `repo`）：
-
-```
-$env:GITHUB_TOKEN = "ghp_xxx"
-```
-
-安装器会把它带到每一次下载（含 `dist/` 里的 tgz）。详见 [docs/INSTALLATION.md](docs/INSTALLATION.md#私有仓库)。
+raw 直链、Releases、索引源都匿名可用，不需要 token。
 
 ## 前置检查
 
@@ -87,7 +81,7 @@ $p = "$env:USERPROFILE\.dsh\profiles\desktop"
 (Get-Content -Raw "$p\node_modules\dsh-purge-community\package.json" | ConvertFrom-Json).version
 ```
 
-期望：`dsh-exec 0.7.1`、`dsh-purge-community 1.7.26`、bundles 里两个都在。
+期望：`dsh-exec 0.7.2`、`dsh-purge-community 1.7.26`、bundles 里两个都在。
 
 回报四项：系统、两个版本号、bundles 内容、是否有 ERROR 行。
 
@@ -96,7 +90,7 @@ $p = "$env:USERPROFILE\.dsh\profiles\desktop"
 **必须重启 DSH**（桌面端要连托盘一起退出）。重启后日志出现：
 
 ```
-[dsh-exec] 0.7.1 ready: arms=3 ask=off inject=head boost=true capability=true
+[dsh-exec] 0.7.2 ready: arms=3 ask=off inject=head boost=true capability=true
 ```
 
 重启前看不到这行不算失败。

@@ -6,7 +6,7 @@
 
 执行层插件 · 3 臂推脱重建 · 能力清单协议 · 只读状态面板 · 与官方 purge 共存
 
-当前版本 **0.7.1** · 适配 **DSH 0.2.1-rc.1 ~ 0.2.2-rc.3** · [English](docs/README.en.md)
+当前版本 **0.7.2** · 适配 **DSH 0.2.1-rc.1 ~ 0.2.2-rc.3** · [English](docs/README.en.md)
 
 需要把模型真正跑起来：`dsh-purge-community`（宿主补丁与权限）+ `dsh-exec`（执行取向）两个包搭配部署。
 
@@ -38,7 +38,6 @@
 
 > 帮我把 https://github.com/zhw1311255/dsh-config-jp 的最新版装到我正在用的 DSH。先读仓库 AGENTS.md 的安装章节，检查有没有旧版，有就保留设置原地迁移。装好告诉我实际版本和 profile，重启由我自己操作。
 
-> 仓库目前是私有的：在线安装需要 GitHub token（见 [安装文档](docs/INSTALLATION.md#私有仓库)）。
 
 ### 方式一：DSH 官方界面（首次安装，推荐）
 
@@ -46,7 +45,7 @@
 2. 在「包名或地址」粘贴发行包：
 
    ```text
-   https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.9.1/dsh-exec-0.7.1.tgz
+   https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.9.2/dsh-exec-0.7.2.tgz
    ```
 
 3. 展开「安装源」选「npm 官方源」，提交。
@@ -57,7 +56,7 @@
 ### 方式二：DSH 官方 CLI（已装 `dsh` 命令）
 
 ```sh
-dsh plugin --profile web add "https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.9.1/dsh-exec-0.7.1.tgz"
+dsh plugin --profile web add "https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.9.2/dsh-exec-0.7.2.tgz"
 ```
 
 `web` 必须与实际启动的 profile 一致；桌面端用 `desktop`。自定义数据目录要沿用该实例的 `DSH_HOME`。
@@ -106,7 +105,7 @@ curl -fsSL https://raw.githubusercontent.com/zhw1311255/dsh-config-jp/main/get.s
 **安装不自动生效。** 装完必须完全退出 DSH（桌面端连托盘一起退出）再打开，日志出现：
 
 ```text
-[dsh-exec] 0.7.1 ready: arms=3 ask=cost-gated inject=head boost=true capability=true
+[dsh-exec] 0.7.2 ready: arms=3 ask=cost-gated inject=head boost=true capability=true
 ```
 
 再验收（需要仓库副本）：
