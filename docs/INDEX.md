@@ -35,3 +35,21 @@
 ## 历史归档
 
 早期排查笔记与已被取代的说明在 [archive/](archive/README.md)，保留供追溯，不再更新。
+
+## 仓库结构与镜像
+
+| 仓库 | 角色 | 更新方式 |
+|---|---|---|
+| [dsh-config-jp](https://github.com/zhw1311255/dsh-config-jp) | **主仓库**：包在根目录 + 安装器 + 文档 + 发行 | 直接提交 |
+| [dsh-exec](https://github.com/zhw1311255/dsh-exec) | 镜像（包在根目录，供市场 git 源回退） | `node scripts/sync-mirrors.mjs` |
+| [dsh-inject](https://github.com/zhw1311255/dsh-inject) | 镜像（保留 `plugin/` 布局，便于回滚） | 同上 |
+
+两个镜像**不归档**，保持可读可更新：需要回滚时直接 checkout，不需要先 unarchive。
+回滚点 tag：`separated-2026-12-09`（合并成单仓库之前的布局）。
+
+同步命令（在仓库根目录）：
+
+```sh
+node scripts/sync-mirrors.mjs --dry-run   # 先看会改什么
+node scripts/sync-mirrors.mjs             # 同步并推送（直连失败自动走 127.0.0.1:7890）
+```
