@@ -20,6 +20,11 @@ import { execFileSync } from "node:child_process";
 const ROOT = process.cwd();
 const DRY = process.argv.includes("--dry-run");
 const PROXY = "http://127.0.0.1:7890";
+// Actions 里用 MIRROR_TOKEN（PAT）注入；本地不设也能跑（走 git 凭据）。
+const TOKEN = process.env.MIRROR_TOKEN || '';
+
+const authUrl = (url) =>
+  TOKEN ? url.replace('https://', `https://x-access-token:${TOKEN}@`) : url;
 
 const PKG_FILES = ["index.js", "package.json", "cordis.patch.yml"];
 const PKG_DIRS = ["lib", "bin", "payload", "test"];
@@ -80,7 +85,7 @@ for (const t of TARGETS) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), `mirror-${t.name}-`));
   console.log(`\n[${t.name}]`);
   try {
-    git(["clone", "--depth", "1", t.url, "."], dir);
+    git(["clone", "--depth", "1", authUrl(t.url), "."], dir);
     copyInto(dir, t.prefix);
     fs.writeFileSync(path.join(dir, "README.md"), t.note, "utf8");
 
