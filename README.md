@@ -164,6 +164,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\uninstall.ps1
 | [docs/ANTI-REFUSAL.md](docs/ANTI-REFUSAL.md) | 推脱重建的判定规则与实测 |
 | [docs/COMPARISON.md](docs/COMPARISON.md) | 与合并版、与官方 purge 的关系 |
 | [docs/compatibility.md](docs/compatibility.md) | 平台与版本兼容矩阵 |
+| [docs/MARKET-MIGRATION.md](docs/MARKET-MIGRATION.md) | 市场索引机制与启用步骤 |
+| [docs/maintenance-archive.md](docs/maintenance-archive.md) | 维护档案（症状→根因→修法） |
 | [CONTRIBUTORS.md](CONTRIBUTORS.md) | 贡献者与上游署名 |
 | [docs/CHANGELOG.md](docs/CHANGELOG.md) | 版本变更 |
 | [docs/README.en.md](docs/README.en.md) | English |

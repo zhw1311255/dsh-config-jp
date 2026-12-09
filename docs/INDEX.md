@@ -10,6 +10,7 @@
 | [AGENTS.md](../AGENTS.md) | Agent 安装约定（最短路径、判定、失败处理） |
 | [INSTALLATION.md](INSTALLATION.md) | 安装前检查、三个地址、三种安装方式、私有仓库 token、升级回滚 |
 | [compatibility.md](compatibility.md) | 平台 / DSH / 插件版本矩阵，profile 对照，与 purge 的组合 |
+| [MARKET-MIGRATION.md](MARKET-MIGRATION.md) | 市场索引机制、私有仓库下的限制、转公开后的启用步骤 |
 
 ## 行为与能力
 
@@ -29,6 +30,7 @@
 | [PARITY.md](PARITY.md) | 客户端与服务器逐层一致性核对 |
 | [COMPARISON.md](COMPARISON.md) | 与「合并版」、与官方 purge 的关系与取舍 |
 | [CHANGELOG.md](CHANGELOG.md) | 版本变更 |
+| [maintenance-archive.md](maintenance-archive.md) | 维护档案：症状 → 根因 → 修法 → 提交 |
 
 ## 历史归档
 
