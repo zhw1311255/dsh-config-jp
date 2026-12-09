@@ -4,7 +4,7 @@
 
 3-arm refusal rebuild · capability protocol · read-only status panel · coexists with official purge
 
-Version **0.6.1** · Works with DSH **0.2.1-rc.1 – 0.2.2-rc.3** · [中文](https://github.com/zhw1311255/dsh-config-jp)
+Version **0.7.0** · Works with DSH **0.2.1-rc.1 – 0.2.2-rc.3** · [中文](https://github.com/zhw1311255/dsh-config-jp)
 
 To actually get work done, deploy two packages together:
 `dsh-purge-community` (host patches & permissions) + `dsh-exec` (execution posture).
@@ -41,7 +41,7 @@ Used alongside `dsh-purge-community`: purge owns host patches and permissions, t
 2. Put this release tarball in “package name or address”:
 
    ```text
-   https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.7.8/dsh-exec-0.6.1.tgz
+   https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.9.0/dsh-exec-0.7.0.tgz
    ```
 
 3. Expand “Install source”, choose the official npm registry, submit.
@@ -53,7 +53,7 @@ If your DSH has **Plugins → Discover**, you can add the index source
 ### Option 2: DSH CLI (requires the `dsh` command)
 
 ```sh
-dsh plugin --profile web add "https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.7.8/dsh-exec-0.6.1.tgz"
+dsh plugin --profile web add "https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.9.0/dsh-exec-0.7.0.tgz"
 ```
 
 `web` must match the profile you actually run; desktop uses `desktop`. Reuse the instance `DSH_HOME` for custom data directories.
@@ -104,7 +104,7 @@ Retry through **Add plugin** with “install source” set to the official npm r
 The log must show:
 
 ```text
-[dsh-exec] 0.6.1 ready: arms=3 ask=cost-gated inject=head boost=true capability=true
+[dsh-exec] 0.7.0 ready: arms=3 ask=cost-gated inject=head boost=true capability=true
 ```
 
 Then verify (requires a repository checkout):

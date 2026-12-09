@@ -75,7 +75,7 @@ function Install-Pwsh {
 $Repo      = 'zhw1311255/dsh-config-jp'
 $PurgeUrl  = 'https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.7.26/dsh-purge-community-1.7.26.tgz'
 $PurgeSha  = 'a72948e4bec4a8428cc64112bbb82e25c7a6007be06f172d55153284ae9f017d'
-$ExecName  = 'dsh-exec-0.6.1.tgz'
+$ExecName  = 'dsh-exec-0.7.0.tgz'
 $ExecSha   = '4840f1878b5f3017c2699fdad39715778d9db48c3a5195a53b9fc1c40c7782c2'
 
 function Say($n, $m)  { Write-Host "`n[$n] $m" -ForegroundColor Cyan }

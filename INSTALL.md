@@ -10,7 +10,7 @@
 设置 → 插件 → 添加插件，填：
 
 ```
-https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.7.8/dsh-exec-0.6.1.tgz
+https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.9.0/dsh-exec-0.7.0.tgz
 ```
 
 装完完全退出客户端（含托盘）再打开。**不要为了装插件去装 CLI。**

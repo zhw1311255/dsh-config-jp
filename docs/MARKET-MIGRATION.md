@@ -22,12 +22,12 @@ DSH 的市场读取一个 JSON 索引，按其中的 `source` 拉取插件。字
       "icon": "data:image/png;base64,...",
       "versions": [
         {
-          "version": "0.6.1",
+          "version": "0.7.0",
           "publishTimestamp": 1796656429,
           "source": {
             "type": "git",
             "url": "https://github.com/zhw1311255/dsh-exec",
-            "commit": "4f2f9ee4fdf3e8c0a39ad2684a7003ec1b1153c4"
+            "commit": "3f1b63fd41246ec96a633b0b2fbf4b35a5e0c2fc"
           },
           "engines": { "dsh": ">=0.2.1-rc.1 <0.3.0" }
         }
