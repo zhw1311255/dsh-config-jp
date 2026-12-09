@@ -53,10 +53,10 @@ Ok ("npm " + ((& npm -v) -join ''))
 
 Say 0.5 '准备安装包（缺就下载）'
 # 版本与校验值以 install.sh 为单一事实源；拿不到就退回内置默认值
-$execName = 'dsh-exec-0.7.0.tgz'
-$execShaExpected = '3d2afcb68db18316d973ec7df675d124e53a9b5f76dc6540f37761f3093bcc93'
+$execName = 'dsh-exec-0.7.1.tgz'
+$execShaExpected = 'b7b511528eb00169fae5d016a904282da3739b328eec3733c413ec1b64979367'
 $purgeUrl = 'https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.7.26/dsh-purge-community-1.7.26.tgz'
-$tag = 'v1.9.0'
+$tag = 'v1.9.1'
 $localSh = Join-Path $Root 'install.sh'
 if (Test-Path $localSh) {
   $shText = Get-Content -Raw -LiteralPath $localSh

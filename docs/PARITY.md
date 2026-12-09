@@ -8,7 +8,7 @@
 
 | 层 | 香港服务器 | 客户端（安装后） | 谁保证 |
 |---|---|---|---|
-| `dsh-exec` | 0.6.0（后将升 0.7.0） | 0.7.0 | 安装器 |
+| `dsh-exec` | 0.6.0（后将升 0.7.1） | 0.7.1 | 安装器 |
 | `dsh-purge-community` | 1.7.26 | 1.7.26 | 安装器 |
 | `bundles` | base, web-app, purge, dsh-exec | 同 | 安装器 |
 | `dsh-exec` 的 `insert` 段 | **无**（`merge-config --no-insert` 删除） | **无**（`>= 9d9e3a2` 安装器删除） | 安装器 |
@@ -73,7 +73,7 @@ Get-Command pwsh, bash -ErrorAction SilentlyContinue | Select-Object Name, Sourc
 日志出现下面这行才算加载成功：
 
 ```
-[dsh-exec] 0.7.0 ready: arms=3 ask=off inject=head boost=true capability=true
+[dsh-exec] 0.7.1 ready: arms=3 ask=off inject=head boost=true capability=true
 ```
 
 `tuning.json` 是热读的，改它不需要重启；`cordis.patch.yml` 和宿主补丁必须重启。

@@ -87,7 +87,7 @@ $p = "$env:USERPROFILE\.dsh\profiles\desktop"
 (Get-Content -Raw "$p\node_modules\dsh-purge-community\package.json" | ConvertFrom-Json).version
 ```
 
-期望：`dsh-exec 0.7.0`、`dsh-purge-community 1.7.26`、bundles 里两个都在。
+期望：`dsh-exec 0.7.1`、`dsh-purge-community 1.7.26`、bundles 里两个都在。
 
 回报四项：系统、两个版本号、bundles 内容、是否有 ERROR 行。
 
@@ -96,7 +96,7 @@ $p = "$env:USERPROFILE\.dsh\profiles\desktop"
 **必须重启 DSH**（桌面端要连托盘一起退出）。重启后日志出现：
 
 ```
-[dsh-exec] 0.7.0 ready: arms=3 ask=off inject=head boost=true capability=true
+[dsh-exec] 0.7.1 ready: arms=3 ask=off inject=head boost=true capability=true
 ```
 
 重启前看不到这行不算失败。

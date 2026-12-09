@@ -7,5 +7,6 @@
   "askPolicy": "off",
   "emptyResponseGuard": true,
   "autoRetry": false,
-  "autoContinue": false
+  "autoContinue": false,
+  "askMissing": true
 }

@@ -1,6 +1,6 @@
 # 安装、升级与故障排查
 
-当前版本 **0.7.0**。面向用户与协助安装的 Agent。
+当前版本 **0.7.1**。面向用户与协助安装的 Agent。
 支持环境：Windows 10/11（PowerShell 5.1 / 7）、macOS、Linux；DSH profile `desktop` 与 `web`。
 
 ## 安装前
@@ -17,7 +17,7 @@
 
 | 你正在做什么 | DSH 字段 | 填什么 |
 |---|---|---|
-| 在「添加插件」里直接安装 | 包名或地址 | `https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.9.0/dsh-exec-0.7.0.tgz` |
+| 在「添加插件」里直接安装 | 包名或地址 | `https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.9.1/dsh-exec-0.7.1.tgz` |
 | 下载插件依赖 | 安装源（npm registry） | 通常保留原值；公共源 `https://registry.npmjs.org/` |
 | 在「发现」里找插件 | 添加索引源 | `https://zhw1311255.github.io/dsh-config-jp/index.json`（**仅公开仓库可用**） |
 
@@ -31,14 +31,14 @@
 1. DSH → 插件 → 添加插件
 2. 「包名或地址」填上面的 tgz 链接
 3. 「安装源」选 npm 官方源 → 提交
-4. 装完在「已安装插件」确认 `dsh-exec` 版本为 `0.7.0`
+4. 装完在「已安装插件」确认 `dsh-exec` 版本为 `0.7.1`
 
 ## 方式二：官方 CLI
 
 适用于**已安装 `dsh` 命令、且使用 `web` profile** 的用户。桌面端用户优先用界面。
 
 ```sh
-dsh plugin --profile web add "https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.9.0/dsh-exec-0.7.0.tgz"
+dsh plugin --profile web add "https://github.com/zhw1311255/dsh-config-jp/releases/download/v1.9.1/dsh-exec-0.7.1.tgz"
 ```
 
 `web` 必须与实际启动的 profile 一致；命令用固定版本 URL，**不是** `npm install -g`，
@@ -118,7 +118,7 @@ git clone https://<token>@github.com/zhw1311255/dsh-config-jp.git
 **安装不自动生效。** 完全退出 DSH（桌面端连托盘一起退出）再打开，日志出现：
 
 ```text
-[dsh-exec] 0.7.0 ready: arms=3 ask=cost-gated inject=head boost=true capability=true
+[dsh-exec] 0.7.1 ready: arms=3 ask=cost-gated inject=head boost=true capability=true
 ```
 
 再跑验收（需要仓库副本）：
