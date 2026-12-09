@@ -30,6 +30,7 @@
 | [PARITY.md](PARITY.md) | 客户端与服务器逐层一致性核对 |
 | [COMPARISON.md](COMPARISON.md) | 与「合并版」、与官方 purge 的关系与取舍 |
 | [CHANGELOG.md](CHANGELOG.md) | 版本变更 |
+| [RELEASING.md](RELEASING.md) | 发版流程（一条命令） |
 | [maintenance-archive.md](maintenance-archive.md) | 维护档案：症状 → 根因 → 修法 → 提交 |
 
 ## 历史归档
