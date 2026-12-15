@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 单独部署 / 检查 dsh-purge-community 官方 1.7.26
+# 单独部署 / 检查 dsh-purge-community 官方 1.8.2
 # 用法:
 #   bash scripts/purge.sh install [profile]   # 下载校验 + 安装
 #   bash scripts/purge.sh status  [profile]   # 状态
@@ -19,9 +19,9 @@ sha256_of() {
 ACTION="${1:-status}"
 PROFILE="${2:-web}"
 HOME_DIR="${DSH_HOME:-$HOME/.dsh}"
-VERSION="1.7.26"
+VERSION="1.8.2"
 URL="https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v${VERSION}/dsh-purge-community-${VERSION}.tgz"
-EXPECT="a72948e4bec4a8428cc64112bbb82e25c7a6007be06f172d55153284ae9f017d"
+EXPECT="c74467e89e6677a9bb36b99e8a91e4287193bdb409639f110c63d568315dc2c3"
 
 PURGE_DIR="$HOME_DIR/profiles/$PROFILE/node_modules/dsh-purge-community"
 CLI="$PURGE_DIR/bin/dsh-purge.js"

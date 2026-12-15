@@ -108,7 +108,7 @@ Ok ("dsh-exec " + [math]::Round((Get-Item $execTgz).Length / 1KB, 1) + " KB")
 $wantPurge = $Mode -eq 'full'
 $purgeTgz = Join-Path $tmp 'purge.tgz'
 if ($wantPurge) {
-  if (-not (Get-Url 'dist/dsh-purge-community-1.7.26.tgz' $purgeTgz)) { Die 'purge 下载失败' }
+  if (-not (Get-Url 'dist/dsh-purge-community-1.8.2.tgz' $purgeTgz)) { Die 'purge 下载失败' }
   Ok ("purge " + [math]::Round((Get-Item $purgeTgz).Length / 1KB, 1) + " KB")
 }
 

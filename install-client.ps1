@@ -55,8 +55,8 @@ Say 0.5 '准备安装包（缺就下载）'
 # 版本与校验值以 install.sh 为单一事实源；拿不到就退回内置默认值
 $execName = 'dsh-exec-0.7.3.tgz'
 $execShaExpected = 'ff44734aabb0f7ca9fcb642aab138e856037701fa172476af3d922ff6058e275'
-$purgeUrl = 'https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.7.26/dsh-purge-community-1.7.26.tgz'
-$tag = 'v1.9.3'
+$purgeUrl = 'https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.8.2/dsh-purge-community-1.8.2.tgz'
+$tag = 'v1.9.4'
 $localSh = Join-Path $Root 'install.sh'
 if (Test-Path $localSh) {
   $shText = Get-Content -Raw -LiteralPath $localSh

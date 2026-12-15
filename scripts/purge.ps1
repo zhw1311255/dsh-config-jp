@@ -5,16 +5,16 @@
 )
 
 $ErrorActionPreference = 'Stop'
-# 单独部署 / 检查 dsh-purge-community 官方 1.7.26
+# 单独部署 / 检查 dsh-purge-community 官方 1.8.2
 # 用法:
 #   .\purge.ps1 install [profile]
 #   .\purge.ps1 status  [profile]
 #   .\purge.ps1 apply   [profile]
 #   .\purge.ps1 revert  [profile]
 
-$Version = '1.7.26'
+$Version = '1.8.2'
 $Url = "https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v$Version/dsh-purge-community-$Version.tgz"
-$Expect = 'a72948e4bec4a8428cc64112bbb82e25c7a6007be06f172d55153284ae9f017d'
+$Expect = 'c74467e89e6677a9bb36b99e8a91e4287193bdb409639f110c63d568315dc2c3'
 $PurgeDir = Join-Path $DshHome "profiles\$Profile\node_modules\dsh-purge-community"
 $Cli = Join-Path $PurgeDir 'bin\dsh-purge.js'
 

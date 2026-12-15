@@ -81,7 +81,7 @@ $p = "$env:USERPROFILE\.dsh\profiles\desktop"
 (Get-Content -Raw "$p\node_modules\dsh-purge-community\package.json" | ConvertFrom-Json).version
 ```
 
-期望：`dsh-exec 0.7.3`、`dsh-purge-community 1.7.26`、bundles 里两个都在。
+期望：`dsh-exec 0.7.3`、`dsh-purge-community 1.8.2`、bundles 里两个都在。
 
 回报四项：系统、两个版本号、bundles 内容、是否有 ERROR 行。
 

@@ -27,11 +27,11 @@ export PATH="$HOME/.local/bin:$PATH"
 PROFILE="${PROFILE:-web}"
 DSH_HOME="${DSH_HOME:-$HOME/.dsh}"
 REPO="zhw1311255/dsh-config-jp"
-TAG="${TAG:-v1.9.3}"
+TAG="${TAG:-v1.9.4}"
 DSH_VERSION="0.2.1-rc.5"
 
-PURGE_URL="https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.7.26/dsh-purge-community-1.7.26.tgz"
-PURGE_SHA="a72948e4bec4a8428cc64112bbb82e25c7a6007be06f172d55153284ae9f017d"
+PURGE_URL="https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.8.2/dsh-purge-community-1.8.2.tgz"
+PURGE_SHA="c74467e89e6677a9bb36b99e8a91e4287193bdb409639f110c63d568315dc2c3"
 EXEC_NAME="dsh-exec-0.7.3.tgz"
 EXEC_SHA="ff44734aabb0f7ca9fcb642aab138e856037701fa172476af3d922ff6058e275"
 # 常量自检：SHA256 必须是 64 个十六进制字符。写短了会表现为「SHA256 不匹配」，
@@ -162,7 +162,7 @@ ok "dsh-exec 校验通过"
 
 say 2 '安装两个包'
 dsh plugin --profile "$PROFILE" add "$TMP/purge.tgz" || die 'purge 安装失败'
-ok 'purge 1.7.26'
+ok 'purge 1.8.2'
 dsh plugin --profile "$PROFILE" add "$TMP/$EXEC_NAME" || die 'dsh-exec 安装失败'
 EXEC_PKG="$DSH_HOME/profiles/$PROFILE/node_modules/dsh-exec/package.json"
 EXEC_VER=$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$EXEC_PKG" 2>/dev/null | head -1)
