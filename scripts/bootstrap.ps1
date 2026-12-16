@@ -55,14 +55,18 @@ Write-Ok 'purge 1.8.9'
 if ($LASTEXITCODE -ne 0) { Fail 'dsh-exec 安装失败' }
 Write-Ok 'dsh-exec 0.2.0'
 
-Write-Step 3 '恢复配置模板'
+Write-Step 3 '写入缺失的配置模板（不覆盖已有文件）'
 $configDir = Join-Path $PSScriptRoot '..\config'
 New-Item -ItemType Directory -Force -Path $profileDir | Out-Null
 New-Item -ItemType Directory -Force -Path (Join-Path $DshHome 'dsh-exec') | Out-Null
-Copy-Item (Join-Path $configDir 'cordis.patch.yml') (Join-Path $profileDir 'cordis.patch.yml') -Force
-Copy-Item (Join-Path $configDir 'package.json') (Join-Path $profileDir 'package.json') -Force
-Copy-Item (Join-Path $configDir 'tuning.json') (Join-Path $DshHome 'dsh-exec\tuning.json') -Force
-Write-Ok 'patch / package.json / tuning.json 已写入'
+foreach ($pair in @(
+  @{ Src = (Join-Path $configDir 'cordis.patch.yml'); Dst = (Join-Path $profileDir 'cordis.patch.yml') },
+  @{ Src = (Join-Path $configDir 'package.json');    Dst = (Join-Path $profileDir 'package.json') },
+  @{ Src = (Join-Path $configDir 'tuning.json');     Dst = (Join-Path $DshHome 'dsh-exec\tuning.json') }
+)) {
+  if (Test-Path $pair.Dst) { Write-Ok ('保留已有 ' + (Split-Path $pair.Dst -Leaf) + '（不覆盖 provider/模型）') }
+  else { Copy-Item $pair.Src $pair.Dst -Force; Write-Ok ('写入 ' + (Split-Path $pair.Dst -Leaf)) }
+}
 
 Write-Step 4 '退役 purge 的 prompt-inject（避免双份注入）'
 $inject = Join-Path $DshHome 'prompt-inject.md'

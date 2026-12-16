@@ -265,9 +265,13 @@ if ((Test-Path $mergeConfig) -and (Test-Path $mergePackage)) {
   $usedMerge = $true
 }
 if (-not $usedMerge) {
-  # 兜底：没有合并脚本时退回覆盖（会丢掉已有 provider 设置，故给出明确警告）
-  Warn '没有 merge-config.mjs / merge-package.mjs，退回覆盖式配置（会丢失已有 provider）'
-  Copy-Item (Join-Path $Root 'config\cordis.patch.yml') $patchPath -Force
+  # 没有合并脚本时：已有配置一律保留，绝不覆盖（里面是用户 provider / 模型）
+  if (Test-Path $patchPath) {
+    Warn '没有 merge-config.mjs / merge-package.mjs，且 cordis.patch.yml 已存在 → 保持原样，不覆盖'
+  } else {
+    Warn '没有 merge-config.mjs / merge-package.mjs → 仅在配置缺失时写入模板'
+    Copy-Item (Join-Path $Root 'config\cordis.patch.yml') $patchPath -Force
+  }
 }
 Copy-Item (Join-Path $Root 'config\tuning.json') (Join-Path $DshHome 'dsh-exec\tuning.json') -Force
 Ok "cordis.patch.yml（合并）/ package.json（合并）/ tuning.json 已写入"

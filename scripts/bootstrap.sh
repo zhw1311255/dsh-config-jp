@@ -33,9 +33,9 @@ dsh plugin --profile "$PROFILE" add "$EXEC_TGZ"
 
 echo "== 3. 恢复配置模板 =="
 mkdir -p "$HOME_DIR/profiles/$PROFILE" "$HOME_DIR/dsh-exec"
-cp config/cordis.patch.yml "$HOME_DIR/profiles/$PROFILE/cordis.patch.yml"
-cp config/package.json "$HOME_DIR/profiles/$PROFILE/package.json"
-cp config/tuning.json "$HOME_DIR/dsh-exec/tuning.json"
+if [ -f "$HOME_DIR/profiles/$PROFILE/cordis.patch.yml" ]; then echo "  保留已有 cordis.patch.yml（不覆盖 provider/模型）"; else cp config/cordis.patch.yml "$HOME_DIR/profiles/$PROFILE/cordis.patch.yml"; fi
+if [ -f "$HOME_DIR/profiles/$PROFILE/package.json" ]; then echo "  保留已有 package.json"; else cp config/package.json "$HOME_DIR/profiles/$PROFILE/package.json"; fi
+if [ -f "$HOME_DIR/dsh-exec/tuning.json" ]; then echo "  保留已有 tuning.json"; else cp config/tuning.json "$HOME_DIR/dsh-exec/tuning.json"; fi
 
 echo "== 4. 退役 purge 的 prompt-inject（避免双份注入）=="
 if [ -f "$HOME_DIR/prompt-inject.md" ]; then

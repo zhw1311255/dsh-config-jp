@@ -170,33 +170,49 @@ Ok ("bundles: " + ($mf.dsh.profile.bundles -join ', '))
 
 Say 5 '配置（工具/审批/沙箱）'
 $patchPath = Join-Path $profileDir 'cordis.patch.yml'
-$needPatch = $true
-if (Test-Path $patchPath) {
-  $cur = Get-Content -Raw -LiteralPath $patchPath
-  # 已装过：若仍有重复的 dsh-exec insert 段，单独清掉（不需要重写整个配置）
-  if ($cur -match '# >>> dsh-exec managed block') {
-    Copy-Item $patchPath "$patchPath.bak-cn" -Force
-    $clean = [regex]::Replace($cur, '(?s)# >>> dsh-exec managed block.*?# <<< dsh-exec <<<\s*', '')
-    [IO.File]::WriteAllText($patchPath, $clean, (New-Object System.Text.UTF8Encoding($false)))
-    Ok '已移除配置里重复的 dsh-exec insert 段（此前会让推脱重建失效）'
-    $cur = $clean
-  }
-  if ($cur -match 'tool-pwsh') { $needPatch = $false }
+$toolMap = [ordered]@{
+  'tool-bash' = "- id: tool-bash`n  name: '@deepseek-ai/dsh-tool-bash'`n  disabled: false"
+  'tool-pwsh' = "- id: tool-pwsh`n  name: '@deepseek-ai/dsh-tool-pwsh'`n  disabled: false"
+  'tool-jobs' = "- id: tool-jobs`n  name: '@deepseek-ai/dsh-tool-jobs'`n  disabled: false"
+  'tool-working-directory' = "- id: tool-working-directory`n  name: '@deepseek-ai/dsh-tool-working-directory'`n  disabled: false"
 }
-if ($needPatch) {
+if (Test-Path $patchPath) {
+  # 已有配置：只补缺，绝不整份覆盖（用户 provider / 模型反代都在这份文件里）
+  $cur = Get-Content -Raw -LiteralPath $patchPath
+  $notes = @()
+  if ($cur -match '# >>> dsh-exec managed block') {
+    $cur = [regex]::Replace($cur, '(?s)# >>> dsh-exec managed block.*?# <<< dsh-exec <<<\s*', '')
+    $notes += '清掉重复 dsh-exec insert 段'
+  }
+  $missing = @()
+  foreach ($id in $toolMap.Keys) {
+    if ($cur -notmatch ('(?m)^-\s+id:\s*' + [regex]::Escape($id) + '\s*$')) { $missing += $id }
+  }
+  if ($missing.Count -gt 0) {
+    $add = @()
+    foreach ($id in $missing) { $add += $toolMap[$id] }
+    $cur = $cur.TrimEnd() + "`n`n" + ($add -join "`n") + "`n"
+    $notes += ('补入 ' + ($missing -join ', '))
+  }
+  if ($notes.Count -gt 0) {
+    $bak = "$patchPath.bak-cn-$(Get-Date -Format yyyyMMdd-HHmmss)"
+    Copy-Item $patchPath $bak -Force
+    [IO.File]::WriteAllText($patchPath, $cur, (New-Object System.Text.UTF8Encoding($false)))
+    Ok ('cordis.patch.yml 已合并（' + ($notes -join '；') + '；原有 provider/模型未动）')
+  } else {
+    Ok 'cordis.patch.yml 已含工具条目，保持不动（provider/模型不受影响）'
+  }
+} else {
   $tpl = Join-Path $tmp 'cordis.patch.yml'
   if (Get-Url 'config/cordis.patch.yml' $tpl) {
-    if (Test-Path $patchPath) { Copy-Item $patchPath "$patchPath.bak-cn" -Force }
-    # 关键：模板里的 dsh-exec insert 段必须删掉。
-    # 插件已经通过 bundles 的 bundle 层加载，再留一个 insert 会形成两层：
-    # 那一段写着 refusalRetry=false / askPolicy=cost-gated，会盖掉 tuning 里的执行取向，
-    # 表现就是「同一个任务，服务器不推脱、这台推脱」。
     $tplTxt = [IO.File]::ReadAllText($tpl)
+    # 新写文件：剥掉 dsh-exec insert 段和示例 provider（避免装出假的 openai 模型）
     $tplTxt = [regex]::Replace($tplTxt, '(?s)# >>> dsh-exec managed block.*?# <<< dsh-exec <<<\s*', '')
+    $tplTxt = [regex]::Replace($tplTxt, '(?s)# >>> providers:begin.*?# <<< providers:end <<<\s*', '')
     [IO.File]::WriteAllText($patchPath, $tplTxt, (New-Object System.Text.UTF8Encoding($false)))
-    Ok 'cordis.patch.yml 已写入（启用 tool-bash/pwsh/jobs、approval、sandbox；已移除重复的 dsh-exec insert）'
+    Ok 'cordis.patch.yml 新写入（工具条目已启用；未写示例 provider）'
   } else { Warn '配置模板取不到，跳过（插件仍会加载，但工具可能仍是禁用状态）' }
-} else { Ok 'cordis.patch.yml 已含工具条目，保持不动' }
+}
 
 Say 6 '运行时开关'
 $tuneDir = Join-Path $DshHome 'dsh-exec'
