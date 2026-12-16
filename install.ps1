@@ -13,7 +13,7 @@ param(
   # 优先级：显式 -DshHome > $env:DSH_HOME > ~/.dsh
   # 必须认 DSH_HOME，否则 `dsh plugin add` 把包装到 DSH_HOME、而配置写到 ~/.dsh，两边错位
   [string]$DshHome = $(if ($env:DSH_HOME) { $env:DSH_HOME } elseif ($env:USERPROFILE) { Join-Path $env:USERPROFILE '.dsh' } else { Join-Path $HOME '.dsh' }),
-  [string]$Tag = 'v1.9.4',
+  [string]$Tag = 'v1.9.5',
   [string]$DshVersion = '0.2.1-rc.5'
 )
 
@@ -73,10 +73,10 @@ function Install-Pwsh {
 }
 
 $Repo      = 'zhw1311255/dsh-config-jp'
-$PurgeUrl  = 'https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.8.2/dsh-purge-community-1.8.2.tgz'
-$PurgeSha  = 'c74467e89e6677a9bb36b99e8a91e4287193bdb409639f110c63d568315dc2c3'
-$ExecName = 'dsh-exec-0.7.3.tgz'
-$ExecSha = 'ff44734aabb0f7ca9fcb642aab138e856037701fa172476af3d922ff6058e275'
+$PurgeUrl  = 'https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.8.9/dsh-purge-community-1.8.9.tgz'
+$PurgeSha  = '840a7c00930c28de244f9a1dd3fad1bb5b1093437928e7856e6eebe11ca309fb'
+$ExecName = 'dsh-exec-0.7.4.tgz'
+$ExecSha = '9d1f444d2c9ff2f81751260437e23ff1c945ec0c7879cff1a879776890043ae1'
 
 function Say($n, $m)  { Write-Host "`n[$n] $m" -ForegroundColor Cyan }
 function Ok($m)       { Write-Host "      OK  $m" -ForegroundColor Green }
@@ -216,7 +216,7 @@ for ($i = 1; $i -le 3; $i++) {
   Refresh-Path; Start-Sleep -Seconds (2 * $i)
 }
 if (-not $okPurge) { Die 'purge 安装失败（重试 3 次）' }
-Ok 'purge 1.8.2'
+Ok 'purge 1.8.9'
 $okExec = $false
 for ($i = 1; $i -le 3; $i++) {
   dsh plugin --profile $Profile add $execTgz

@@ -5,7 +5,7 @@
 ## 命令
 
 ```sh
-node scripts/release.mjs --bump patch            # 0.7.2 → 0.7.3，只提交不推送
+node scripts/release.mjs --bump patch            # 0.7.2 → 0.7.4，只提交不推送
 node scripts/release.mjs --version 0.8.0 --publish  # 指定版本并推送 + 建 Release
 node scripts/release.mjs --version 0.8.0 --dry-run   # 只看会做什么
 ```

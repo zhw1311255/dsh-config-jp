@@ -25,9 +25,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const PURGE = {
   name: "dsh-purge-community",
-  version: "1.8.2",
-  url: "https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.8.2/dsh-purge-community-1.8.2.tgz",
-  sha: "c74467e89e6677a9bb36b99e8a91e4287193bdb409639f110c63d568315dc2c3",
+  version: "1.8.9",
+  url: "https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.8.9/dsh-purge-community-1.8.9.tgz",
+  sha: "840a7c00930c28de244f9a1dd3fad1bb5b1093437928e7856e6eebe11ca309fb",
 };
 const EXEC = {
   name: "dsh-exec",

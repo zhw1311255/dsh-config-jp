@@ -27,13 +27,13 @@ export PATH="$HOME/.local/bin:$PATH"
 PROFILE="${PROFILE:-web}"
 DSH_HOME="${DSH_HOME:-$HOME/.dsh}"
 REPO="zhw1311255/dsh-config-jp"
-TAG="${TAG:-v1.9.4}"
+TAG="${TAG:-v1.9.5}"
 DSH_VERSION="0.2.1-rc.5"
 
-PURGE_URL="https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.8.2/dsh-purge-community-1.8.2.tgz"
-PURGE_SHA="c74467e89e6677a9bb36b99e8a91e4287193bdb409639f110c63d568315dc2c3"
-EXEC_NAME="dsh-exec-0.7.3.tgz"
-EXEC_SHA="ff44734aabb0f7ca9fcb642aab138e856037701fa172476af3d922ff6058e275"
+PURGE_URL="https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.8.9/dsh-purge-community-1.8.9.tgz"
+PURGE_SHA="840a7c00930c28de244f9a1dd3fad1bb5b1093437928e7856e6eebe11ca309fb"
+EXEC_NAME="dsh-exec-0.7.4.tgz"
+EXEC_SHA="9d1f444d2c9ff2f81751260437e23ff1c945ec0c7879cff1a879776890043ae1"
 # 常量自检：SHA256 必须是 64 个十六进制字符。写短了会表现为「SHA256 不匹配」，
 # 很难第一眼看出是常量本身错了（本轮踩过：少写一位 → 63 字符）。
 [ "${#EXEC_SHA}" -eq 64 ]  || die "EXEC_SHA 常量长度 ${#EXEC_SHA}，应为 64"
@@ -162,7 +162,7 @@ ok "dsh-exec 校验通过"
 
 say 2 '安装两个包'
 dsh plugin --profile "$PROFILE" add "$TMP/purge.tgz" || die 'purge 安装失败'
-ok 'purge 1.8.2'
+ok 'purge 1.8.9'
 dsh plugin --profile "$PROFILE" add "$TMP/$EXEC_NAME" || die 'dsh-exec 安装失败'
 EXEC_PKG="$DSH_HOME/profiles/$PROFILE/node_modules/dsh-exec/package.json"
 EXEC_VER=$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$EXEC_PKG" 2>/dev/null | head -1)

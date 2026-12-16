@@ -9,7 +9,7 @@
 | 层 | 香港服务器 | 客户端（安装后） | 谁保证 |
 |---|---|---|---|
 | `dsh-exec` | 0.6.0（后将升 0.7.2） | 0.7.2 | 安装器 |
-| `dsh-purge-community` | 1.8.2 | 1.8.2 | 安装器 |
+| `dsh-purge-community` | 1.8.9 | 1.8.9 | 安装器 |
 | `bundles` | base, web-app, purge, dsh-exec | 同 | 安装器 |
 | `dsh-exec` 的 `insert` 段 | **无**（`merge-config --no-insert` 删除） | **无**（`>= 9d9e3a2` 安装器删除） | 安装器 |
 | `sandbox-policy` | `mode: danger-full-access` | 同（模板） | 安装器 |

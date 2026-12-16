@@ -35,7 +35,7 @@ REPO="$(cd "$(dirname "$0")/.." && pwd)"
 TAG="${TAG:-v1.7.0}"
 ASSET="${ASSET:-dsh-exec-0.6.0.tgz}"
 SHA_EXPECT="${SHA256:-21ec5a1927c2e0803f5d3c53f2d9e13f73a740d81fcbceda8543626a52d06615}"
-PURGE_URL="${PURGE_URL:-https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.8.2/dsh-purge-community-1.8.2.tgz}"
+PURGE_URL="${PURGE_URL:-https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.8.9/dsh-purge-community-1.8.9.tgz}"
 ASSET_URL="https://github.com/zhw1311255/dsh-config-jp/releases/download/${TAG}/${ASSET}"
 
 pass=0; fail=0

@@ -158,7 +158,7 @@ console.log("\n[4/6] SHA256SUMS 与 index.json");
 if (!DRY) {
   write(
     "SHA256SUMS.txt",
-    `${sha}  ${NAME}\nc74467e89e6677a9bb36b99e8a91e4287193bdb409639f110c63d568315dc2c3  dsh-purge-community-1.8.2.tgz\n`,
+    `${sha}  ${NAME}\n840a7c00930c28de244f9a1dd3fad1bb5b1093437928e7856e6eebe11ca309fb  dsh-purge-community-1.8.9.tgz\n`,
   );
   const idx = JSON.parse(read("index.json"));
   const v = idx.plugins[0].versions[0];

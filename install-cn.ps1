@@ -98,7 +98,7 @@ Say 1 '下载安装包'
 $tmp = Join-Path ([IO.Path]::GetTempPath()) ("dsh-cn-" + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force -Path $tmp | Out-Null
 $execTgz = Join-Path $tmp 'dsh-exec.tgz'
-if (-not (Get-Url 'dist/dsh-exec-0.7.3.tgz' $execTgz)) {
+if (-not (Get-Url 'dist/dsh-exec-0.7.4.tgz' $execTgz)) {
   if (-not $env:GITHUB_TOKEN) {
     Die '下载失败：仓库可能已设为私有。请先设置 $env:GITHUB_TOKEN（GitHub PAT，含 repo 读权限）再重跑本脚本'
   }
@@ -108,7 +108,7 @@ Ok ("dsh-exec " + [math]::Round((Get-Item $execTgz).Length / 1KB, 1) + " KB")
 $wantPurge = $Mode -eq 'full'
 $purgeTgz = Join-Path $tmp 'purge.tgz'
 if ($wantPurge) {
-  if (-not (Get-Url 'dist/dsh-purge-community-1.8.2.tgz' $purgeTgz)) { Die 'purge 下载失败' }
+  if (-not (Get-Url 'dist/dsh-purge-community-1.8.9.tgz' $purgeTgz)) { Die 'purge 下载失败' }
   Ok ("purge " + [math]::Round((Get-Item $purgeTgz).Length / 1KB, 1) + " KB")
 }
 

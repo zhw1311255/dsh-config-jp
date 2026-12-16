@@ -12,7 +12,7 @@
 
 | 组件 | 许可 | 位置 | 说明 |
 |---|---|---|---|
-| **dsh-purge Community**（`kingcharleslzy-ai/dsh-purge`） | MIT | `dist/dsh-purge-community-1.8.2.tgz` | 官方发行版**原样**再分发，仅用于离线/私有仓库安装。压缩包内保留其 `LICENSE` 与 `NOTICE.md`，未做任何修改 |
+| **dsh-purge Community**（`kingcharleslzy-ai/dsh-purge`） | MIT | `dist/dsh-purge-community-1.8.9.tgz` | 官方发行版**原样**再分发，仅用于离线/私有仓库安装。压缩包内保留其 `LICENSE` 与 `NOTICE.md`，未做任何修改 |
 | **yaml**（`eemeli/yaml`） | ISC | `dist/yaml-2.9.1.tgz` | purge 的运行时依赖，原样再分发 |
 | **DSH**（`@deepseek-ai/dsh`） | 见上游 | 不随本仓库分发 | 安装脚本按需从 npm 拉取 |
 

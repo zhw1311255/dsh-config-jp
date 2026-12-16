@@ -1,5 +1,20 @@
 # 变更记录（CHANGELOG）
 
+## dsh-exec 0.7.4（2026-12）
+
+### 适配
+
+- 兼容 **DSH 0.3.0-rc.2**：新增 `engines.dsh = ">=0.2.1-rc.1 <0.4.0"`，并在 `dsh.compatibility.dshReleases` 中标注
+  0.3.0-rc.1 / 0.3.0-rc.2 为 `compatible`（宿主 0.3.0 的兼容检查是 `semver.satisfies(v, range, { includePrerelease: true })`，
+  `engines.dsh` 存在时单独生效）。
+- 对照 0.3.0-rc.2 宿主源码逐项确认无破坏性变更：
+  `systemPrompt.section({ name, order, interpolate, text })`（新增可选 `retirement`，不影响现有调用）、
+  `webServer.register(route)`、`llm/stream` waterfall 与 0.2.x 签名一致；Cordis 依赖为 `~4.2.0`，`^4.0.1` peer 仍满足。
+- 0.3.0 起宿主默认带 harness identity（`You are a helpful AI assistant.`）；purge 1.8.9 会剥离身份段，两者叠加行为与 0.2.x 一致。
+
+### 依赖
+
+- purge 同步到 **1.8.9**（SHA256 `840a7c00…`），本地 dist 与安装器常量一并更新。
 ## .4.1（2026-12）
 
 ### 新增
