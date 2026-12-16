@@ -32,7 +32,7 @@
           "source": {
             "type": "git",
             "url": "https://github.com/zhw1311255/dsh-config-jp",
-            "commit": "PENDING"
+            "commit": "8e1961a64fc8ad347b4c55ee36ceb5b8f6af4f34"
           },
           "engines": {
             "dsh": ">=0.2.1-rc.1 <0.4.0"
