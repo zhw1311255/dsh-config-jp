@@ -73,7 +73,17 @@ node scripts/merge-package.mjs --target ~/.dsh/profiles/web/package.json
 - `?format=json` 给脚本读；只读，POST 返回 405
 - 绑定 `127.0.0.1` 时才默认允许任意来源；公网访问请设 `panelAccess: "loopback"`
 
-## 6. 收集证据
+## 6. DSH 0.3.0 升级后
+
+| 现象 | 处理 |
+|---|---|
+| Purge 状态页「缺少运行时目录（D:\dsh\resources\runtime\primary-runtime）」 | 点「修复运行时」；它用官方 0.3.0-rc.2 安装包校验签名后解出 runtime |
+| 更新弹窗「官方安装器交接助手提前退出 (1)」 | PowerShell 执行策略拦了 purge 的 `official-installer.ps1`：`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` 后重试 |
+| 点「应用」后补丁没生效 | 换包处于 `waiting_for_quit`，必须完全退出 DSH（含托盘）再启动 |
+| 补丁列表里「本端不适用」 | 不计失败：未装第三方插件（`dsh-liangshen` / `dsh-hooks-*`）或 0.2.x 旧兼容补丁（0.3.0 已换代） |
+| 安装器跑完反代模型没了 | 旧版安装器会用模板整份覆盖 `cordis.patch.yml`；现已改为只补缺不覆盖。从 `cordis.patch.yml.bak-cn-*` 恢复 |
+
+## 7. 收集证据
 
 出问题时把这四项贴给维护者：
 

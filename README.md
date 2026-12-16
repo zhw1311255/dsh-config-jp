@@ -6,7 +6,7 @@
 
 执行层插件 · 3 臂推脱重建 · 能力清单协议 · 只读状态面板 · 与官方 purge 共存
 
-当前版本 **0.7.4** · 适配 **DSH 0.2.1-rc.1 ~ 0.2.2-rc.3** · [English](docs/README.en.md)
+当前版本 **0.7.4** · 适配 **DSH 0.2.1-rc.1 ~ 0.3.0-rc.2** · [English](docs/README.en.md)
 
 需要把模型真正跑起来：`dsh-purge-community`（宿主补丁与权限）+ `dsh-exec`（执行取向）两个包搭配部署。
 

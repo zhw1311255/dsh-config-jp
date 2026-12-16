@@ -124,6 +124,13 @@ dsh plugin --profile web add "<旧版本 tgz>"
 ls ~/.dsh/profiles/<profile>/ | grep bak
 ```
 
+### DSH 0.3.0 桌面升级注意
+
+- 升级后若 Purge 提示缺少运行时目录，先在 Purge 状态页点「修复运行时」。
+- Windows 官方更新若报「官方安装器交接助手提前退出 (1)」，先 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` 再重试。
+- 应用宿主补丁后需完全退出 DSH（含托盘）再启动，换包才会完成。
+- 补丁「本端不适用」不是失败（未装第三方插件 / 0.2.x 旧兼容补丁）。
+
 ## 卸载
 
 ```sh

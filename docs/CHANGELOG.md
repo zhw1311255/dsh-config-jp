@@ -15,6 +15,14 @@
 ### 依赖
 
 - purge 同步到 **1.8.9**（SHA256 `840a7c00…`），本地 dist 与安装器常量一并更新。
+
+### 安装器修复（2026-12-16）
+
+- `install-cn.ps1`：已有 `cordis.patch.yml` 时**不再用模板整份覆盖**——只删重复的 `dsh-exec` insert 段、
+  只补缺失的 `tool-bash` / `tool-pwsh` / `tool-jobs` / `tool-working-directory` 条目，写前备份 `.bak-cn-<时间戳>`；
+  仅在配置文件不存在时写模板，并剥掉示例 provider 段。
+- `install.ps1`：缺少 merge 脚本的兜底分支、`scripts/bootstrap.ps1` / `bootstrap.sh` 的模板拷贝，都改为不覆盖已有文件。
+- 目的：保护用户 `cordis.patch.yml` 里的反代 provider / 模型不被安装器冲掉。
 ## .4.1（2026-12）
 
 ### 新增

@@ -12,10 +12,23 @@
 
 | dsh-exec | DSH 范围 | 说明 |
 |---|---|---|
-| `0.7.0` | `>=0.2.1-rc.1 <0.3.0` | 当前版本；补 `dsh.install`，支持界面安装 |
+| `0.7.4` | `>=0.2.1-rc.1 <0.4.0` | 当前版本；声明兼容 DSH 0.3.0-rc.1 / 0.3.0-rc.2（搭配 purge 1.8.9） |
+| `0.7.0`–`0.7.3` | `>=0.2.1-rc.1 <0.3.0` | 0.3.0 之前的版本；支持界面安装 |
 | `0.6.0` | 同上 | 与 0.6.1 代码相同，仅缺 `dsh.install` 元数据 |
 | `0.5.x` | 同上 | 引入自动接管 purge 注入文件 |
 | `0.4.x` | 同上 | 引入 capability 协议、面板、换模型重试前置版本 |
+
+### DSH 0.3.0 升级注意
+
+- **运行时目录**：桌面端升级后若 `D:\dsh\resources\runtime\primary-runtime` 缺失（Purge 状态页会提示"缺少运行时目录"），
+  在 Purge 状态页点「修复运行时」。它会用官方 0.3.0-rc.2 安装包（本机 `pending` 目录或从 download.deepseek.com 下载）
+  校验签名后解出 runtime。
+- **官方更新被拦**：Windows 上若更新弹窗报「官方安装器交接助手提前退出 (1)」，
+  是 PowerShell 执行策略（默认 Restricted）拦了 purge 的 `official-installer.ps1`。
+  执行 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` 后重试更新。
+- **换包需完全退出**：点 Purge「应用」后换包处于 `waiting_for_quit`，必须完全退出 DSH（含托盘）再启动才会完成换包。
+- **本端不适用**：补丁列表里的「本端不适用」不计失败。常见两类：① 依赖未安装的第三方插件（如 `dsh-liangshen`、
+  `dsh-hooks-*`）；② 0.2.x 旧版本兼容补丁（0.3.0 代码已换代，锚点不存在）。
 
 ## profile
 

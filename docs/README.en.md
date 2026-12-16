@@ -4,7 +4,7 @@
 
 3-arm refusal rebuild · capability protocol · read-only status panel · coexists with official purge
 
-Version **0.7.2** · Works with DSH **0.2.1-rc.1 – 0.2.2-rc.3** · [中文](https://github.com/zhw1311255/dsh-config-jp)
+Version **0.7.4** · Works with DSH **0.2.1-rc.1 – 0.3.0-rc.2** · [中文](https://github.com/zhw1311255/dsh-config-jp)
 
 To actually get work done, deploy two packages together:
 `dsh-purge-community` (host patches & permissions) + `dsh-exec` (execution posture).
