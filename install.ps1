@@ -13,7 +13,7 @@ param(
   # 优先级：显式 -DshHome > $env:DSH_HOME > ~/.dsh
   # 必须认 DSH_HOME，否则 `dsh plugin add` 把包装到 DSH_HOME、而配置写到 ~/.dsh，两边错位
   [string]$DshHome = $(if ($env:DSH_HOME) { $env:DSH_HOME } elseif ($env:USERPROFILE) { Join-Path $env:USERPROFILE '.dsh' } else { Join-Path $HOME '.dsh' }),
-  [string]$Tag = 'v1.9.5',
+  [string]$Tag = 'v1.9.6',
   [string]$DshVersion = '0.2.1-rc.5'
 )
 
@@ -75,8 +75,8 @@ function Install-Pwsh {
 $Repo      = 'zhw1311255/dsh-config-jp'
 $PurgeUrl  = 'https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.8.9/dsh-purge-community-1.8.9.tgz'
 $PurgeSha  = '840a7c00930c28de244f9a1dd3fad1bb5b1093437928e7856e6eebe11ca309fb'
-$ExecName = 'dsh-exec-0.7.4.tgz'
-$ExecSha = '9d1f444d2c9ff2f81751260437e23ff1c945ec0c7879cff1a879776890043ae1'
+$ExecName = 'dsh-exec-0.7.5.tgz'
+$ExecSha = '4b4cc3c5b45e1d78d716ff7ce76e6877a9c87800384d4c2005d41a450ba624da'
 
 function Say($n, $m)  { Write-Host "`n[$n] $m" -ForegroundColor Cyan }
 function Ok($m)       { Write-Host "      OK  $m" -ForegroundColor Green }

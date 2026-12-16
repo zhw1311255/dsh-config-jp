@@ -27,13 +27,13 @@ export PATH="$HOME/.local/bin:$PATH"
 PROFILE="${PROFILE:-web}"
 DSH_HOME="${DSH_HOME:-$HOME/.dsh}"
 REPO="zhw1311255/dsh-config-jp"
-TAG="${TAG:-v1.9.5}"
+TAG="${TAG:-v1.9.6}"
 DSH_VERSION="0.2.1-rc.5"
 
 PURGE_URL="https://github.com/kingcharleslzy-ai/dsh-purge/releases/download/v1.8.9/dsh-purge-community-1.8.9.tgz"
 PURGE_SHA="840a7c00930c28de244f9a1dd3fad1bb5b1093437928e7856e6eebe11ca309fb"
-EXEC_NAME="dsh-exec-0.7.4.tgz"
-EXEC_SHA="9d1f444d2c9ff2f81751260437e23ff1c945ec0c7879cff1a879776890043ae1"
+EXEC_NAME="dsh-exec-0.7.5.tgz"
+EXEC_SHA="4b4cc3c5b45e1d78d716ff7ce76e6877a9c87800384d4c2005d41a450ba624da"
 # 常量自检：SHA256 必须是 64 个十六进制字符。写短了会表现为「SHA256 不匹配」，
 # 很难第一眼看出是常量本身错了（本轮踩过：少写一位 → 63 字符）。
 [ "${#EXEC_SHA}" -eq 64 ]  || die "EXEC_SHA 常量长度 ${#EXEC_SHA}，应为 64"
