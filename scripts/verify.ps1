@@ -65,7 +65,12 @@ if ($tree) {
 }
 
 Write-Host "`n[4] 工具层（模型能否执行命令）"
-if (Has 'pwsh') { Ok ('pwsh ' + ((& pwsh -NoProfile -Command '$PSVersionTable.PSVersion.ToString()' 2>$null) -join '')) } else { No 'pwsh 缺失 → tool-pwsh 不可用，模型无法执行 PowerShell 命令' }
+if (Has 'pwsh') {
+  $pw = (Get-Command pwsh -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+  $pv = ''
+  try { $pv = (Get-Item -LiteralPath $pw).VersionInfo.ProductVersion } catch { }
+  Ok ('pwsh 存在' + $(if ($pv) { ' ' + $pv } else { '' }) + '（仅读文件版本，不启动 pwsh）')
+} else { No 'pwsh 缺失 → tool-pwsh 不可用，模型无法执行 PowerShell 命令' }
 if (Has 'bash') { Ok 'bash 可用（tool-bash 可用）' } else { Wr 'bash 缺失 → tool-bash 不可用（可选）' }
 
 Write-Host "`n[5] 运行时开关"

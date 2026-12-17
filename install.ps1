@@ -134,7 +134,12 @@ if (-not (Get-Command dsh -ErrorAction SilentlyContinue)) {
 # 干净 Windows 通常两者都没有 → 插件装上了但模型无法动手续命令，必须在这里补齐。
 function Has($n) { return $null -ne (Get-Command $n -ErrorAction SilentlyContinue) }
 function PwshVer() {
-  try { return ((& pwsh -NoProfile -Command '$PSVersionTable.PSVersion.ToString()' 2>$null) -join '') } catch { return '?' }
+  # 不执行 pwsh：损坏的 PowerShell 7 启动会弹 Windows「Unknown Hard Error」硬错误框
+  try {
+    $pw = (Get-Command pwsh -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+    if ($pw) { return (Get-Item -LiteralPath $pw).VersionInfo.ProductVersion }
+  } catch { }
+  return '?'
 }
 
 Say '0.5' '工具层（模型能否执行命令）'

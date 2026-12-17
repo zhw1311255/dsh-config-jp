@@ -226,7 +226,11 @@ if (-not (Test-Path $tune)) {
 
 Say 6.8 '工具层（决定模型能不能动手）'
 if (Has 'pwsh') {
-  Ok ('pwsh ' + ((& pwsh -NoProfile -Command '$PSVersionTable.PSVersion.ToString()' 2>$null) -join ''))
+  # 不执行 pwsh：损坏的 PowerShell 7 一启动就会弹 Windows「Unknown Hard Error」硬错误框
+  $pw = (Get-Command pwsh -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+  $pv = ''
+  try { $pv = (Get-Item -LiteralPath $pw).VersionInfo.ProductVersion } catch { }
+  Ok ('pwsh 已存在' + $(if ($pv) { ' ' + $pv } else { '' }))
 } else {
   Warn '缺少 PowerShell 7 → tool-pwsh 不可用。尝试自动安装（需要 winget 或 choco）'
   $got = $false
